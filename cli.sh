@@ -57,12 +57,9 @@ OUTPUT_FILE="out/$FIXTURE_NAME"
 #   7. Emit warnings (HIGH_FEE, DUST_CHANGE, SEND_ALL, RBF_SIGNALING, …)
 #   8. Write JSON report to $OUTPUT_FILE
 #
-# Example:
-#   python builder.py "$FIXTURE" "$OUTPUT_FILE"
-#   node builder.js "$FIXTURE" "$OUTPUT_FILE"
-#   cargo run -- "$FIXTURE" "$OUTPUT_FILE"
+# Execute the python builder script
+source .venv/bin/activate
+python3 builder.py "$FIXTURE" "$OUTPUT_FILE"
 
-ERROR_OUTPUT=$(error_json "NOT_IMPLEMENTED" "PSBT builder is not yet implemented")
-echo "$ERROR_OUTPUT" > "$OUTPUT_FILE"
-echo "Error: PSBT builder is not yet implemented" >&2
-exit 1
+# The python script will handle exit codes and output errors itself
+exit $?

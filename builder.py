@@ -1,0 +1,350 @@
+import sys
+import json
+import base64
+from math import ceil
+
+def error_exit(code, message, output_path):
+    output = {
+        "ok": False,
+        "error": {
+            "code": code,
+            "message": message
+        }
+    }
+    with open(output_path, "w") as f:
+        json.dump(output, f, indent=2)
+    sys.exit(1)
+
+def get_script_type_size(script_type):
+    if script_type == 'p2wpkh':
+        return 68, 31 
+    elif script_type == 'p2pkh':
+        return 148, 34
+    elif script_type == 'p2sh':
+        return 91, 32
+    elif script_type == 'p2wsh':
+        return 105, 43
+    elif script_type == 'p2tr':
+        return 58, 43
+    return 148, 34 
+
+def estimate_vbytes(inputs, outputs_count, change_type=None):
+    size = 10.5
+    for inp in inputs:
+        in_size, out_size = get_script_type_size(inp.get("script_type", "p2wpkh"))
+        size += in_size
+    size += (outputs_count * 31)
+    if change_type:
+        _, change_out_size = get_script_type_size(change_type)
+        size += change_out_size
+    return ceil(size)
+
+def main():
+    if len(sys.argv) < 3:
+        sys.exit(1)
+
+    fixture_path = sys.argv[1]
+    output_path = sys.argv[2]
+
+    try:
+        with open(fixture_path, "r") as f:
+            fixture = json.load(f)
+    except Exception as e:
+        error_exit("INVALID_FIXTURE", "Failed to parse fixture JSON", output_path)
+
+    network = fixture.get("network", "mainnet")
+    
+    if not fixture.get("utxos"):
+        error_exit("INVALID_FIXTURE", "No UTXOs provided", output_path)
+    if not fixture.get("payments"):
+        error_exit("INVALID_FIXTURE", "No payments provided", output_path)
+        
+    fee_rate = fixture.get("fee_rate_sat_vb", 0)
+    if fee_rate <= 0:
+        error_exit("INVALID_FIXTURE", "Invalid fee rate", output_path)
+
+    # Greedy Coin Selection
+    utxos = sorted(fixture["utxos"], key=lambda x: x["value_sats"], reverse=True)
+    payments = fixture["payments"]
+    change_template = fixture.get("change")
+    change_type = change_template.get("script_type", "p2wpkh") if change_template else None
+    
+    # Determine if any payment has a null value indicating a send_all scenario
+    send_all_payment_idx = next((i for i, p in enumerate(payments) if p.get("value_sats") is None), None)
+
+    if send_all_payment_idx is not None:
+        # In a send_all scenario we must select ALL UTXOs, or enough up to max policy
+        target_value = 0 # It will be calculated at the end
+    else:
+        target_value = sum(p["value_sats"] for p in payments)
+    
+    selected_utxos = []
+    current_value = 0
+    tx_outputs_count = len(payments)
+    
+    has_change = False
+    expected_change = 0
+    actual_fee = 0
+    final_vbytes = 0
+    
+    # Selection Loop
+    for utxo in utxos:
+        selected_utxos.append(utxo)
+        current_value += utxo["value_sats"]
+        
+        est_vbytes_no_change = estimate_vbytes(selected_utxos, tx_outputs_count, None)
+        req_fee_no_change = ceil(est_vbytes_no_change * fee_rate)
+        
+        if send_all_payment_idx is not None:
+            # We just accumulate to max inputs or all utxos if safe
+            continue
+
+        if current_value >= target_value + req_fee_no_change:
+            # We can afford the transaction without change.
+            est_vbytes_with_change = estimate_vbytes(selected_utxos, tx_outputs_count, change_type)
+            req_fee_with_change = ceil(est_vbytes_with_change * fee_rate)
+            
+            potential_change = current_value - target_value - req_fee_with_change
+            
+            if change_template and potential_change >= 546:
+                # We have enough to create a non-dust change output
+                has_change = True
+                expected_change = potential_change
+                actual_fee = req_fee_with_change
+                final_vbytes = est_vbytes_with_change
+                break
+            elif current_value >= target_value + req_fee_no_change:
+                # The excess is < 546 (dust) or change template missing.
+                # Drop change output, allocate all excess to miner fee.
+                has_change = False
+                expected_change = 0
+                actual_fee = current_value - target_value
+                final_vbytes = est_vbytes_no_change
+                break
+
+    if send_all_payment_idx is not None:
+        # Allocate all remaining funds minus fee to the send_all payment
+        final_vbytes = estimate_vbytes(selected_utxos, tx_outputs_count, None)
+        actual_fee = ceil(final_vbytes * fee_rate)
+        
+        target_value = current_value - actual_fee
+        payments[send_all_payment_idx]["value_sats"] = target_value
+        has_change = False
+        expected_change = 0
+
+    if not final_vbytes:
+        error_exit("INSUFFICIENT_FUNDS", "Not enough funds to cover payments and fee", output_path)
+
+    # Actual Check: The fee actualized must at least cover the absolute minimum fee required for the base bytes
+    if actual_fee < ceil(final_vbytes * fee_rate):
+        error_exit("INSUFFICIENT_FUNDS", "Not enough funds to cover payments and fee", output_path)
+    
+    # In some cases the fee might be *technically* correct for the base byte size (no change) but the value allocated is slightly less,
+    # let's be strict: if current_value is strictly less than target_value + expected_change + actual_fee
+    if current_value < target_value + expected_change + actual_fee:
+        error_exit("INSUFFICIENT_FUNDS", "Not enough funds to cover payments and fee", output_path)
+        
+    policy = fixture.get("policy", {})
+    if "max_inputs" in policy and len(selected_utxos) > policy["max_inputs"]:
+        error_exit("POLICY_VIOLATION", f"Exceeded max_inputs of {policy['max_inputs']}", output_path)
+
+    # Sequence and Locktime Logic
+    rbf = fixture.get("rbf", False)
+    locktime = fixture.get("locktime")
+    current_height = fixture.get("current_height")
+
+    if rbf:
+        nSequence = 0xFFFFFFFD
+    elif locktime is not None:
+        nSequence = 0xFFFFFFFE
+    else:
+        nSequence = 0xFFFFFFFF
+
+    nLockTime = 0
+    if locktime is not None:
+        nLockTime = locktime
+    elif rbf and current_height is not None:
+        nLockTime = current_height
+
+    locktime_type = "none"
+    if nLockTime > 0:
+        if nLockTime < 500000000:
+            locktime_type = "block_height"
+        else:
+            locktime_type = "unix_timestamp"
+
+    outputs = []
+    out_idx = 0
+    for p in payments:
+        outputs.append({
+            "n": out_idx,
+            "value_sats": p["value_sats"],
+            "script_pubkey_hex": p["script_pubkey_hex"],
+            "script_type": p["script_type"],
+            "address": p.get("address", ""),
+            "is_change": False
+        })
+        out_idx += 1
+
+    change_index = None
+    if has_change and change_template:
+        outputs.append({
+            "n": out_idx,
+            "value_sats": expected_change,
+            "script_pubkey_hex": change_template["script_pubkey_hex"],
+            "script_type": change_template["script_type"],
+            "address": change_template.get("address", ""),
+            "is_change": True
+        })
+        change_index = out_idx
+        out_idx += 1
+
+    # Construct the base transaction
+    import binascii
+    from collections import OrderedDict
+    
+    version = 2
+    tx_in_bytes = b""
+    
+    # Write inputs count
+    def varint(n):
+        if n < 0xfd: return bytes([n])
+        elif n <= 0xffff: return b"\xfd" + n.to_bytes(2, "little")
+        elif n <= 0xffffffff: return b"\xfe" + n.to_bytes(4, "little")
+        else: return b"\xff" + n.to_bytes(8, "little")
+        
+    tx_in_bytes += varint(len(selected_utxos))
+    
+    for inp in selected_utxos:
+        # txid is hex string
+        txid_bytes = bytes.fromhex(inp["txid"])[::-1]
+        vout_bytes = inp["vout"].to_bytes(4, "little")
+        script_sig_len = b"\x00" 
+        sequence_bytes = nSequence.to_bytes(4, "little")
+        tx_in_bytes += txid_bytes + vout_bytes + script_sig_len + sequence_bytes
+
+    tx_out_bytes = b""
+    tx_out_bytes += varint(len(outputs))
+    for out in outputs:
+        value_bytes = out["value_sats"].to_bytes(8, "little")
+        script_pubkey = bytes.fromhex(out["script_pubkey_hex"])
+        script_len = varint(len(script_pubkey))
+        tx_out_bytes += value_bytes + script_len + script_pubkey
+        
+    locktime_bytes = nLockTime.to_bytes(4, "little")
+    version_bytes = version.to_bytes(4, "little")
+    
+    global_tx = version_bytes + tx_in_bytes + tx_out_bytes + locktime_bytes
+
+    # Build PSBT format
+    # global map: key 0x00, value global_tx
+    global_map = b"\x01\x00" + varint(len(global_tx)) + global_tx + b"\x00"
+    
+    inputs_map = b""
+    for inp in selected_utxos:
+        # witness utxo: key 0x01
+        script_pubkey = bytes.fromhex(inp["script_pubkey_hex"])
+        amount = inp["value_sats"].to_bytes(8, "little")
+        script_len = varint(len(script_pubkey))
+        wit_utxo = amount + script_len + script_pubkey
+        
+        inputs_map += b"\x01\x01" + varint(len(wit_utxo)) + wit_utxo + b"\x00"
+        
+    outputs_map = b""
+    for _ in outputs:
+        # empty output map
+        outputs_map += b"\x00"
+        
+    magic = b"psbt\xff"
+    psbt_raw = magic + global_map + inputs_map + outputs_map
+    
+    psbt_b64 = base64.b64encode(psbt_raw).decode('utf-8')
+
+    selected_txids = {(u["txid"], u["vout"]) for u in selected_utxos}
+    unused_utxos = [u for u in fixture["utxos"] if (u["txid"], u["vout"]) not in selected_txids]
+    total_unused_value = sum(u["value_sats"] for u in unused_utxos)
+
+    change_value = expected_change if has_change else 0
+
+    report = {
+        "ok": True,
+        "network": network,
+        "strategy": "greedy",
+        "selected_inputs": selected_utxos,
+        "total_utxos": len(fixture["utxos"]),
+        "unused_utxos": unused_utxos,
+        "total_unused_value": total_unused_value,
+        "change_value": change_value,
+        "outputs": outputs,
+        "change_index": change_index,
+        "fee_sats": actual_fee,
+        "fee_rate_sat_vb": actual_fee / final_vbytes if final_vbytes else 0,
+        "vbytes": final_vbytes,
+        "rbf_signaling": rbf,
+        "locktime": nLockTime,
+        "locktime_type": locktime_type,
+        "psbt_base64": psbt_b64,
+        "warnings": []
+    }
+    
+    # -----------------------------------------------------------------------
+    # Required warnings (per spec)
+    # -----------------------------------------------------------------------
+    if not has_change:
+        report["warnings"].append({"code": "SEND_ALL"})
+    elif has_change and expected_change < 546:
+        report["warnings"].append({"code": "DUST_CHANGE"})
+
+    if rbf:
+        report["warnings"].append({"code": "RBF_SIGNALING"})
+
+    fee_rate_actual = actual_fee / final_vbytes if final_vbytes else 0
+    if actual_fee > 1_000_000 or fee_rate_actual > 200:
+        report["warnings"].append({"code": "HIGH_FEE"})
+
+    # -----------------------------------------------------------------------
+    # Extra wallet-safety warnings (informational)
+    # -----------------------------------------------------------------------
+
+    # LOW_FEE: rate < 2 sat/vB — likely to be stuck in mempool
+    if 0 < fee_rate_actual < 2:
+        report["warnings"].append({
+            "code": "LOW_FEE",
+            "message": f"Fee rate {fee_rate_actual:.2f} sat/vB is very low and may result in a slow or stuck transaction."
+        })
+
+    # MANY_INPUTS: > 50 inputs — large tx, slow propagation, privacy risk
+    if len(selected_utxos) > 50:
+        report["warnings"].append({
+            "code": "MANY_INPUTS",
+            "message": f"{len(selected_utxos)} inputs selected. Large input counts increase transaction size and reduce privacy."
+        })
+
+    # LARGE_TX: > 10,000 vbytes — non-standard in some relay policies
+    if final_vbytes > 10_000:
+        report["warnings"].append({
+            "code": "LARGE_TX",
+            "message": f"Transaction is {final_vbytes} vbytes. Some nodes may not relay transactions over 10,000 vbytes."
+        })
+
+    # NO_LOCKTIME_PROTECTION: no RBF and no locktime — fee-sniping vulnerable
+    if not rbf and nLockTime == 0:
+        report["warnings"].append({
+            "code": "NO_LOCKTIME_PROTECTION",
+            "message": "Transaction has no RBF signaling and no locktime. Consider enabling RBF or setting a locktime for anti-fee-sniping protection."
+        })
+
+    # CONSOLIDATION: many small inputs being swept (≥ 10 inputs)
+    if len(selected_utxos) >= 10:
+        avg_input_value = sum(u["value_sats"] for u in selected_utxos) / len(selected_utxos)
+        if avg_input_value < 10_000:
+            report["warnings"].append({
+                "code": "CONSOLIDATION",
+                "message": f"Sweeping {len(selected_utxos)} small UTXOs (avg {avg_input_value:.0f} sats each). Fee overhead per UTXO is high."
+            })
+
+    with open(output_path, "w") as f:
+        json.dump(report, f, indent=2)
+
+if __name__ == "__main__":
+    main()

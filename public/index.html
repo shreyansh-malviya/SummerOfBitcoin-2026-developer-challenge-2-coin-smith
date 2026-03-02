@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coin Smith - PSBT Builder</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="d3.v7.min.js"></script>
+    <script src="lucide.min.js"></script>
+</head>
+
+<body>
+    <div class="glow-bg"></div>
+    <div class="grid-bg"></div>
+
+    <header>
+        <div class="logo">
+            <i data-lucide="zap" class="logo-icon"></i>
+            <h1>Coin <span>Smith</span></h1>
+        </div>
+        <div class="search-bar">
+            <select id="fixture-selector" class="glass-input">
+                <option value="">Select a Fixture...</option>
+                <optgroup label="Challenge Fixtures" id="std-group"></optgroup>
+            </select>
+            <div class="upload-wrapper">
+                <label class="custom-file-upload">
+                    <input type="file" id="json-file" accept=".json" />
+                    <i data-lucide="upload-cloud"></i> <span id="lbl-file">Upload JSON</span>
+                </label>
+            </div>
+            <button id="build-btn" class="cyber-btn"><i data-lucide="hammer"></i> Build PSBT</button>
+        </div>
+    </header>
+
+    <main id="app-content">
+        <!-- Loading State -->
+        <div id="loading" class="hidden">
+            <div class="spinner"></div>
+            <p>Constructing Transaction...</p>
+        </div>
+
+        <div id="dashboard" class="hidden">
+            <!-- Warnings -->
+            <div id="warnings-box" class="warnings hidden"></div>
+
+            <!-- Metadata Row -->
+            <div class="row info-row">
+                <div class="glass-card stat-card">
+                    <h3>Network <span class="tip" tabindex="0">i<span class="tip-box">The Bitcoin network this
+                                transaction is for. Mainnet uses real BTC; testnet is for testing only. Scripts and
+                                addresses are network-specific.</span></span></h3>
+                    <div class="stat-value" id="stat-network" style="text-transform: capitalize;">--</div>
+                    <div class="stat-unit" id="stat-strategy">Strategy</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <h3>VBytes / Base Size <span class="tip" tabindex="0">i<span class="tip-box">Virtual bytes (vB) is
+                                the weighted size of the transaction. Each byte of witness data counts as ¼ vB. The
+                                bigger the tx, the more fee you pay.</span></span></h3>
+                    <div class="stat-value neon-green" id="stat-vbytes">--</div>
+                    <div class="stat-unit">vB</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <h3>Total Fee <span class="tip" tabindex="0">i<span class="tip-box">Total satoshis paid to the
+                                miner. Fee = inputs − outputs. Higher fees mean faster confirmation. 1 BTC = 100,000,000
+                                sats.</span></span></h3>
+                    <div class="stat-value neon-orange" id="stat-fee">--</div>
+                    <div class="stat-unit" id="stat-fees-sats">Sats</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <h3>Fee Rate <span class="tip" tabindex="0">i<span class="tip-box">Satoshis per virtual byte
+                                (sat/vB). Miners prioritise higher fee-rate transactions. ~1 sat/vB is economy; &gt;20
+                                sat/vB is fast during congestion.</span></span></h3>
+                    <div class="stat-value neon-yellow" id="stat-fee-rate">--</div>
+                    <div class="stat-unit">sat/vB</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <h3>UTXOs Used <span class="tip" tabindex="0">i<span class="tip-box">How many Unspent Transaction
+                                Outputs were selected as inputs. Each UTXO is a "coin" in your wallet. More inputs =
+                                larger tx = higher fee.</span></span></h3>
+                    <div class="stat-value" id="stat-utxos-used" style="color:#a78bfa;">--</div>
+                    <div class="stat-unit" id="stat-utxos-label">of -- available</div>
+                </div>
+            </div>
+
+            <!-- Configuration Meta -->
+            <div class="row info-row meta-row">
+                <div class="glass-card stat-card small">
+                    <h3>RBF Signaling <span class="tip" tabindex="0">i<span class="tip-box">Replace-By-Fee (BIP-125).
+                                When enabled, the sender can resubmit this transaction with a higher fee before it
+                                confirms — useful if the network gets congested.</span></span></h3>
+                    <div class="stat-value smaller" id="stat-rbf">--</div>
+                </div>
+                <div class="glass-card stat-card small">
+                    <h3>Locktime <span class="tip" tabindex="0">i<span class="tip-box">nLockTime restricts when this
+                                transaction can be mined. A block-height value (e.g. 850000) means the tx is invalid
+                                before that block. A unix timestamp (≥500M) is an absolute time lock.</span></span></h3>
+                    <div class="stat-value smaller" id="stat-locktime">--</div>
+                    <div class="stat-unit" id="stat-locktime-type">--</div>
+                </div>
+                <div class="glass-card stat-card wide">
+                    <h3>PSBT (Base64) <span class="tip" tabindex="0">i<span class="tip-box">Partially Signed Bitcoin
+                                Transaction (BIP-174). This base64 blob contains the unsigned transaction plus the
+                                metadata a hardware wallet needs to safely sign it without trusting your
+                                computer.</span></span></h3>
+                    <div class="copy-wrapper">
+                        <input type="text" id="stat-psbt" readonly class="code-input" value="--" />
+                        <button id="copy-psbt-btn" class="icon-btn" title="Copy PSBT" aria-label="Copy PSBT"><i
+                                data-lucide="copy"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Value Flow Graph -->
+            <div class="row">
+                <div class="panel glass-card wide">
+                    <h2><i data-lucide="git-merge"></i> Value Flow</h2>
+                    <div id="value-flow" style="width: 100%; min-height: 400px;"></div>
+                </div>
+            </div>
+
+            <!-- Input / Output Lists -->
+            <div class="row split-layout">
+                <div class="panel glass-card">
+                    <h2><i data-lucide="arrow-down-circle"></i> Selected Inputs (<span id="in-count">0</span>)</h2>
+                    <div id="inputs-list" class="io-list"></div>
+                </div>
+                <div class="panel glass-card">
+                    <h2><i data-lucide="arrow-up-circle"></i> Outputs (<span id="out-count">0</span>)</h2>
+                    <div id="outputs-list" class="io-list"></div>
+                </div>
+            </div>
+
+            <!-- Balance Summary Table -->
+            <div class="row">
+                <div class="panel glass-card wide">
+                    <h2><i data-lucide="bar-chart-2"></i> Balance Summary</h2>
+                    <table class="balance-table">
+                        <thead>
+                            <tr class="bal-header-row">
+                                <th class="bal-label">Item</th>
+                                <th class="bal-count-col">Count <span class="tip" tabindex="0">i<span
+                                            class="tip-box">Number of UTXOs or outputs that make up this row. The sign
+                                            (+ / −) shows whether the value adds to or subtracts from your
+                                            balance.</span></span></th>
+                                <th class="bal-value">Value <span class="tip" tabindex="0">i<span
+                                            class="tip-box">Satoshi value for this row. Prefixed with − (leaves your
+                                            control), + (stays in your wallet), or = (your net balance).</span></span>
+                                </th>
+                                <th class="bal-unit">Unit</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- OPENING BALANCE -->
+                            <tr>
+                                <td class="bal-label"><i data-lucide="database"
+                                        style="width:14px;vertical-align:middle;margin-right:6px;"></i>Old Balance
+                                    (Inputs Spent) <span class="tip" tabindex="0">i<span class="tip-box">Total value of
+                                            all UTXOs selected as inputs for this transaction. This is the starting
+                                            balance being consumed.</span></span></td>
+                                <td class="bal-count-col"><span id="bal-inputs-count"
+                                        class="bal-sign bal-sign-neutral">—</span></td>
+                                <td class="bal-value" id="bal-old-balance" style="color:#38bdf8;">—</td>
+                                <td class="bal-unit">sats</td>
+                            </tr>
+                            <!-- DEDUCTIONS -->
+                            <tr>
+                                <td class="bal-label"><i data-lucide="send"
+                                        style="width:14px;vertical-align:middle;margin-right:6px;"></i>Total Payments
+                                    (Sent Out) <span class="tip" tabindex="0">i<span class="tip-box">Sats being
+                                            transferred to the recipient(s). This value leaves your wallet
+                                            permanently.</span></span></td>
+                                <td class="bal-count-col"><span id="bal-payments-count"
+                                        class="bal-sign bal-sign-neg">−</span></td>
+                                <td class="bal-value" id="bal-payments" style="color:#f43f5e;">—</td>
+                                <td class="bal-unit">sats</td>
+                            </tr>
+                            <tr>
+                                <td class="bal-label"><i data-lucide="flame"
+                                        style="width:14px;vertical-align:middle;margin-right:6px;"></i>Total Fee (Miner)
+                                    <span class="tip" tabindex="0">i<span class="tip-box">Paid to the Bitcoin miner who
+                                            includes this transaction in a block. Fee = inputs − all outputs. It is not
+                                            refundable.</span></span>
+                                </td>
+                                <td class="bal-count-col"><span class="bal-sign bal-sign-neg">−1</span></td>
+                                <td class="bal-value" id="bal-fee" style="color:#f97316;">—</td>
+                                <td class="bal-unit">sats</td>
+                            </tr>
+                            <!-- ADDITIONS -->
+                            <tr>
+                                <td class="bal-label"><i data-lucide="repeat"
+                                        style="width:14px;vertical-align:middle;margin-right:6px;"></i>Worth of New UTXO
+                                    (Change) <span class="tip" tabindex="0">i<span class="tip-box">Your "change" — the
+                                            leftover sats sent back to your own wallet as a new UTXO after paying the
+                                            recipient and fee. Like getting change back from a cashier.</span></span>
+                                </td>
+                                <td class="bal-count-col"><span id="bal-change-count"
+                                        class="bal-sign bal-sign-pos">+</span></td>
+                                <td class="bal-value" id="bal-change" style="color:#10b981;">—</td>
+                                <td class="bal-unit">sats</td>
+                            </tr>
+                            <tr>
+                                <td class="bal-label"><i data-lucide="archive"
+                                        style="width:14px;vertical-align:middle;margin-right:6px;"></i>Unused Old UTXOs
+                                    <span class="tip" tabindex="0">i<span class="tip-box">UTXOs in your wallet that were
+                                            NOT selected as inputs for this transaction. They remain untouched and will
+                                            appear in future transactions.</span></span>
+                                </td>
+                                <td class="bal-count-col"><span id="bal-unused-count"
+                                        class="bal-sign bal-sign-pos">+</span></td>
+                                <td class="bal-value" id="bal-unused" style="color:#10b981;">—</td>
+                                <td class="bal-unit">sats</td>
+                            </tr>
+                            <!-- RESULT -->
+                            <tr class="bal-total-row">
+                                <td class="bal-label"><i data-lucide="wallet"
+                                        style="width:14px;vertical-align:middle;margin-right:6px;"></i>Total Remaining
+                                    Balance <span class="tip" tabindex="0">i<span class="tip-box">Your net wallet
+                                            balance after this transaction: change output + all unused UTXOs. This is
+                                            what you still control.</span></span></td>
+                                <td class="bal-count-col"><span id="bal-total-count" class="bal-sign"
+                                        style="background:#4c1d95;color:#c4b5fd;">=</span></td>
+                                <td class="bal-value" id="bal-total">—</td>
+                                <td class="bal-unit">sats</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
