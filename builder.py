@@ -73,10 +73,10 @@ def solve_bnb(utxos, target_value, tx_outputs_count, fee_rate, change_template, 
             
         idx, curr_val, curr_vbytes, curr_eff, sel = stack.pop()
         
-        req_fee_no = ceil(curr_vbytes * fee_rate)
+        req_fee_no = ceil(ceil(curr_vbytes) * fee_rate)
         if curr_val >= target_value + req_fee_no:
             if change_template:
-                req_fee_with = ceil((curr_vbytes + change_out_size) * fee_rate)
+                req_fee_with = ceil(ceil(curr_vbytes + change_out_size) * fee_rate)
                 excess = curr_val - target_value - req_fee_with
             else:
                 excess = curr_val - target_value - req_fee_no
@@ -95,10 +95,14 @@ def solve_bnb(utxos, target_value, tx_outputs_count, fee_rate, change_template, 
         tries += 1
         
         # Add Exclude branch
-        stack.append((idx + 1, curr_val, curr_vbytes, curr_eff, sel))
+        # Skip identical UTXOs to prevent combination explosions
+        next_idx_exclude = idx + 1
+        u, in_size, eff_val = valid_utxos[idx]
+        while next_idx_exclude < len(valid_utxos) and valid_utxos[next_idx_exclude][2] == eff_val and valid_utxos[next_idx_exclude][1] == in_size:
+            next_idx_exclude += 1
+        stack.append((next_idx_exclude, curr_val, curr_vbytes, curr_eff, sel))
         
         # Add Include branch (processed first because LIFO)
-        u, in_size, eff_val = valid_utxos[idx]
         stack.append((idx + 1, curr_val + u["value_sats"], curr_vbytes + in_size, curr_eff + eff_val, sel + [u]))
         
     return None
@@ -120,8 +124,9 @@ def main():
     
     if not fixture.get("utxos"):
         error_exit("INVALID_FIXTURE", "No UTXOs provided", output_path)
-    if not fixture.get("payments"):
-        error_exit("INVALID_FIXTURE", "No payments provided", output_path)
+        
+    payments = fixture.get("payments", [])
+    # If there are no payments, it's a consolidation transaction (sweeping UTXOs to a change address)
         
     fee_rate = fixture.get("fee_rate_sat_vb", 0)
     if fee_rate <= 0:
@@ -150,6 +155,7 @@ def main():
     expected_change = 0
     actual_fee = 0
     final_vbytes = 0
+    dropped_dust = 0
     
     requested_strategy = fixture.get("strategy", "auto").lower()
     
@@ -165,59 +171,162 @@ def main():
     if requested_strategy == "bnb" and bnb_match is None:
         error_exit("NO_EXACT_MATCH", "Branch & Bound could not find an exact match to avoid change.", output_path)
             
-    if bnb_match is not None:
-        selected_utxos = bnb_match
-        current_value = sum(u["value_sats"] for u in selected_utxos)
-        final_vbytes = estimate_vbytes(selected_utxos, tx_outputs_count, None)
-        actual_fee = current_value - target_value
-        has_change = False
-        expected_change = 0
-        applied_strategy = "branch_and_bound"
-    else:
-        # Greedy Fallback Selection Loop
-        for utxo in utxos:
-            selected_utxos.append(utxo)
-            current_value += utxo["value_sats"]
-            
-            est_vbytes_no_change = estimate_vbytes(selected_utxos, tx_outputs_count, None)
-            req_fee_no_change = ceil(est_vbytes_no_change * fee_rate)
-            
-            if send_all_payment_idx is not None:
-                # We just accumulate to max inputs or all utxos if safe
-                continue
+    # Always evaluate fallback strategies so we can rank them against BnB
+    if True:
+        # Generate utxo lists based on strategy
+        fallback_strategies = {}
+        
+        # 1. Greedy (Largest First)
+        utxos_greedy = sorted(utxos, key=lambda x: x["value_sats"], reverse=True)
+        fallback_strategies["greedy"] = utxos_greedy
+        
+        # 2. Smallest First (Good for Consolidation or picking up dust when target is low)
+        utxos_smallest = sorted(utxos, key=lambda x: x["value_sats"])
+        fallback_strategies["smallest_first"] = utxos_smallest
+        
+        # 3. Blackjack (Randomized/Shuffled - attempt 15 iterations to find a better fit)
+        import random
+        for i in range(15):
+             shuffled = list(utxos)
+             random.shuffle(shuffled)
+             fallback_strategies[f"blackjack_{i}"] = shuffled
 
-            if current_value >= target_value + req_fee_no_change:
-                # We can afford the transaction without change.
-                est_vbytes_with_change = estimate_vbytes(selected_utxos, tx_outputs_count, change_type)
-                req_fee_with_change = ceil(est_vbytes_with_change * fee_rate)
+        # If UI requested a specific fallback, only run that one
+        if requested_strategy in ["greedy", "smallest_first"]:
+            strats_to_try = { requested_strategy: fallback_strategies[requested_strategy] }
+        elif requested_strategy == "blackjack":
+            strats_to_try = {k: v for k, v in fallback_strategies.items() if k.startswith("blackjack")}
+        else:
+            # Auto mode tries them all to find the lowest cost
+            strats_to_try = fallback_strategies
+
+        best_cost = float('inf')
+        best_plan = None
+        
+        for strat_name, strat_utxos in strats_to_try.items():
+            curr_sel = []
+            curr_val = 0
+            curr_has_change = False
+            curr_expected_change = 0
+            curr_actual_fee = 0
+            curr_final_vbytes = 0
+            curr_dropped_dust = 0
+            valid_plan = False
+            
+            for utxo in strat_utxos:
+                if utxo["value_sats"] <= 0:
+                    continue
                 
-                potential_change = current_value - target_value - req_fee_with_change
+                curr_sel.append(utxo)
+                curr_val += utxo["value_sats"]
                 
-                if change_template and potential_change >= 546:
-                    # We have enough to create a non-dust change output
-                    has_change = True
-                    expected_change = potential_change
-                    actual_fee = req_fee_with_change
-                    final_vbytes = est_vbytes_with_change
-                    break
-                elif current_value >= target_value + req_fee_no_change:
-                    # The excess is < 546 (dust) or change template missing.
-                    # Drop change output, allocate all excess to miner fee.
-                    has_change = False
-                    expected_change = 0
-                    actual_fee = current_value - target_value
-                    final_vbytes = est_vbytes_no_change
-                    break
+                est_no_change = estimate_vbytes(curr_sel, tx_outputs_count, None)
+                req_no_change = ceil(est_no_change * fee_rate)
+                
+                if send_all_payment_idx is not None:
+                    continue # Try to consume all inputs for send_all usually, but we break out below for strict policy
+
+                if curr_val >= target_value + req_no_change:
+                    est_with_change = estimate_vbytes(curr_sel, tx_outputs_count, change_type)
+                    req_with_change = ceil(est_with_change * fee_rate)
+                    
+                    potential_change = curr_val - target_value - req_with_change
+                    
+                    if change_template and potential_change >= 546:
+                        curr_has_change = True
+                        curr_expected_change = potential_change
+                        curr_actual_fee = req_with_change
+                        curr_final_vbytes = est_with_change
+                        curr_dropped_dust = 0
+                        valid_plan = True
+                        break
+                    elif curr_val >= target_value + req_no_change:
+                        curr_has_change = False
+                        curr_expected_change = 0
+                        curr_actual_fee = curr_val - target_value
+                        curr_final_vbytes = est_no_change
+                        curr_dropped_dust = potential_change if change_template else 0
+                        valid_plan = True
+                        break
+            
+            # For send all we consume until max_inputs is hit or all valid txs are consumed
+            if send_all_payment_idx is not None:
+                max_inputs = fixture.get("policy", {}).get("max_inputs", 10000)
+                if len(curr_sel) > max_inputs:
+                    curr_sel = curr_sel[:max_inputs]
+                    
+                curr_val = sum(u["value_sats"] for u in curr_sel)
+                curr_final_vbytes = estimate_vbytes(curr_sel, tx_outputs_count, None)
+                curr_actual_fee = ceil(curr_final_vbytes * fee_rate)
+                
+                # Cannot afford send all if fee is larger than selected utxos
+                if curr_val >= curr_actual_fee:
+                    curr_has_change = False
+                    curr_expected_change = 0
+                    curr_dropped_dust = 0
+                    valid_plan = True
+                
+            if valid_plan:
+                # Multi-Objective Cost Model Scoring
+                # 1. We penalize large absolute fees (Weight 1.0)
+                # 2. We penalize high input counts (Weight: 10 sats per input penalty) to keep tx simple
+                # 3. We penalize change outputs (Weight: 50 sats) to optimize privacy and dust
+                
+                cost = curr_actual_fee + (len(curr_sel) * 10) + (50 if curr_has_change else 0)
+                
+                if cost < best_cost:
+                    best_cost = cost
+                    canonical_name = "blackjack" if strat_name.startswith("blackjack") else strat_name
+                    best_plan = {
+                        "sel": curr_sel,
+                        "val": curr_val,
+                        "has_change": curr_has_change,
+                        "exp_change": curr_expected_change,
+                        "fee": curr_actual_fee,
+                        "vbytes": curr_final_vbytes,
+                        "dust": curr_dropped_dust,
+                        "name": canonical_name
+                    }
+                    
+        if bnb_match is not None and requested_strategy in ["auto", "bnb"]:
+            curr_sel = bnb_match
+            curr_val = sum(u["value_sats"] for u in curr_sel)
+            curr_final_vbytes = estimate_vbytes(curr_sel, tx_outputs_count, None)
+            curr_actual_fee = curr_val - target_value
+            
+            cost = curr_actual_fee + (len(curr_sel) * 10) # 0 penalty for change
+            
+            if cost < best_cost or requested_strategy == "bnb":
+                best_cost = cost
+                best_plan = {
+                    "sel": curr_sel,
+                    "val": curr_val,
+                    "has_change": False,
+                    "exp_change": 0,
+                    "fee": curr_actual_fee,
+                    "vbytes": curr_final_vbytes,
+                    "dust": 0,
+                    "name": "branch_and_bound"
+                }
+
+        if not best_plan:
+            error_exit("INSUFFICIENT_FUNDS", "Not enough funds to cover payments and fee", output_path)
+            
+        selected_utxos = best_plan["sel"]
+        current_value = best_plan["val"]
+        has_change = best_plan["has_change"]
+        expected_change = best_plan["exp_change"]
+        actual_fee = best_plan["fee"]
+        final_vbytes = best_plan["vbytes"]
+        dropped_dust = best_plan["dust"]
+        applied_strategy = best_plan["name"]
 
     if send_all_payment_idx is not None:
-        # Allocate all remaining funds minus fee to the send_all payment
-        final_vbytes = estimate_vbytes(selected_utxos, tx_outputs_count, None)
-        actual_fee = ceil(final_vbytes * fee_rate)
-        
         target_value = current_value - actual_fee
+        if target_value < 0:
+            error_exit("INSUFFICIENT_FUNDS", "Not enough funds to cover fee in send_all", output_path)
+            
         payments[send_all_payment_idx]["value_sats"] = target_value
-        has_change = False
-        expected_change = 0
 
     if not final_vbytes:
         error_exit("INSUFFICIENT_FUNDS", "Not enough funds to cover payments and fee", output_path)
@@ -379,6 +488,8 @@ def main():
     # -----------------------------------------------------------------------
     if not has_change:
         report["warnings"].append({"code": "SEND_ALL"})
+        if dropped_dust > 0 and dropped_dust < 546:
+            report["warnings"].append({"code": "DUST_CHANGE"})
     elif has_change and expected_change < 546:
         report["warnings"].append({"code": "DUST_CHANGE"})
 

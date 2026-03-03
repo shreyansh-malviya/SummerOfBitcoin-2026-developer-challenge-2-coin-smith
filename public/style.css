@@ -394,7 +394,7 @@ h2 {
 }
 
 .warnings {
-    padding: 1rem;
+    padding: 1rem 1rem 1.25rem 1rem;
     border-radius: 8px;
     background: rgba(244, 63, 94, 0.15);
     border: 1px solid rgba(244, 63, 94, 0.3);
@@ -402,8 +402,9 @@ h2 {
     color: #fda4af;
     display: flex;
     gap: 1rem;
-    align-items: center;
+    align-items: stretch;
     font-weight: 500;
+    overflow-x: auto;
 }
 
 .warning-item {
@@ -414,6 +415,8 @@ h2 {
     padding: 0.75rem 1rem;
     border-radius: 8px;
     border-left: 3px solid #f43f5e;
+    flex-shrink: 0;
+    width: 260px;
     /* overridden per-item via JS */
 }
 
