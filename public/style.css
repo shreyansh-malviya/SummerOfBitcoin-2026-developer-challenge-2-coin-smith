@@ -1,8 +1,8 @@
 :root {
     --bg-base: #0B1120;
     --bg-panel: #1E293B;
-    --acc-primary: #8B5CF6;
-    --acc-secondary: #0EA5E9;
+    --acc-primary: #EAB308;
+    --acc-secondary: #FDE047;
     --neon-orange: #F97316;
     --neon-green: #10B981;
     --neon-yellow: #EAB308;
@@ -30,7 +30,7 @@ body {
     left: 0;
     width: 100vw;
     height: 100vh;
-    background: radial-gradient(circle at 50% -20%, rgba(139, 92, 246, 0.15), transparent 60%),
+    background: radial-gradient(circle at 50% -20%, rgba(234, 179, 8, 0.15), transparent 60%),
         radial-gradient(circle at -10% 80%, rgba(14, 165, 233, 0.1), transparent 50%);
     z-index: -2;
 }
@@ -102,9 +102,9 @@ select {
     padding: 0.75rem 1.5rem;
     border: none;
     border-radius: 8px;
-    background: linear-gradient(90deg, var(--acc-primary), var(--acc-secondary));
-    color: #fff;
-    font-weight: 600;
+    background: var(--acc-primary);
+    color: #0f0a1e;
+    font-weight: 700;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -114,7 +114,7 @@ select {
 
 .cyber-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
+    box-shadow: 0 4px 15px rgba(234, 179, 8, 0.4);
 }
 
 .custom-file-upload {
@@ -194,7 +194,7 @@ h2 {
 
 .info-row {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
 }
 
 .meta-row {
@@ -611,7 +611,7 @@ h2 {
     font-family: monospace;
     font-size: 1.25rem;
     font-weight: 700;
-    color: #a78bfa;
+    color: #eab308;
     text-align: right;
     width: 28%;
 }

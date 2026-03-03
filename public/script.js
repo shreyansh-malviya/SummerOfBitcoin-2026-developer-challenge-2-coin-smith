@@ -86,6 +86,9 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        const strategy = document.getElementById('strategy-selector').value;
+        const payload = { ...currentFixtureData, strategy: strategy };
+
         dashboardView.classList.add('hidden');
         loadingView.classList.remove('hidden');
 
@@ -93,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const res = await fetch('/api/build', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(currentFixtureData)
+                body: JSON.stringify(payload)
             });
             const data = await res.json();
 
@@ -115,7 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Meta
         document.getElementById('stat-network').textContent = data.network || 'mainnet';
-        document.getElementById('stat-strategy').textContent = (data.strategy || 'greedy').toUpperCase();
+        document.getElementById('stat-strategy').textContent = (data.strategy || 'greedy').replace('_', ' ');
         document.getElementById('stat-vbytes').textContent = data.vbytes;
         document.getElementById('stat-fee').textContent = data.fee_sats.toLocaleString();
         document.getElementById('stat-fee-rate').textContent = data.fee_rate_sat_vb.toFixed(2);
@@ -141,7 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
             RBF_SIGNALING: { icon: 'refresh-cw', color: '#38bdf8', label: 'RBF Enabled', desc: 'Transaction opts into Replace-By-Fee (BIP-125). It can be fee-bumped before confirmation.' },
             HIGH_FEE: { icon: 'trending-up', color: '#ef4444', label: 'High Fee', desc: 'Fee exceeds 1,000,000 sats or 200 sat/vB. Double-check before broadcasting.' },
             // --- Extra (wallet safety) ---
-            LOW_FEE: { icon: 'trending-down', color: '#a78bfa', label: 'Low Fee', desc: 'Fee rate is below 2 sat/vB. Transaction may be stuck in the mempool for a long time.' },
+            LOW_FEE: { icon: 'trending-down', color: '#eab308', label: 'Low Fee', desc: 'Fee rate is below 2 sat/vB. Transaction may be stuck in the mempool for a long time.' },
             MANY_INPUTS: { icon: 'layers', color: '#fb923c', label: 'Many Inputs', desc: 'Over 50 inputs selected. Large input count increases tx size, fees, and reduces privacy.' },
             LARGE_TX: { icon: 'database', color: '#f43f5e', label: 'Large Transaction', desc: 'Transaction exceeds 10,000 vbytes. Some nodes may refuse to relay it.' },
             NO_LOCKTIME_PROTECTION: { icon: 'shield-off', color: '#94a3b8', label: 'No Timelock Protection', desc: 'No RBF signaling or locktime set. Transaction is vulnerable to fee-sniping attacks.' },
@@ -288,7 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        const txNode = { id: "tx", x: cx, y: cy, label: "Tx Engine", val: null, color: "#a855f7" };
+        const txNode = { id: "tx", x: cx, y: cy, label: "Tx Engine", val: null, color: "#eab308" };
         nodes.push(txNode);
 
         let outNodes = [];

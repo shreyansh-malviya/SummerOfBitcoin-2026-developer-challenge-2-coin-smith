@@ -39,6 +39,70 @@ def estimate_vbytes(inputs, outputs_count, change_type=None):
         size += change_out_size
     return ceil(size)
 
+def solve_bnb(utxos, target_value, tx_outputs_count, fee_rate, change_template, change_type):
+    valid_utxos = []
+    for u in utxos:
+        in_size, _ = get_script_type_size(u.get("script_type", "p2wpkh"))
+        eff_val = u["value_sats"] - (in_size * fee_rate)
+        if eff_val > 0:
+            valid_utxos.append((u, in_size, eff_val))
+            
+    valid_utxos.sort(key=lambda x: x[2], reverse=True)
+    
+    base_vbytes = 10.5 + (tx_outputs_count * 31)
+    if change_type:
+        _, change_out_size = get_script_type_size(change_type)
+    else:
+        change_out_size = 0
+        
+    suffix_eff = [0] * len(valid_utxos)
+    curr_sum = 0
+    for i in range(len(valid_utxos)-1, -1, -1):
+        curr_sum += valid_utxos[i][2]
+        suffix_eff[i] = curr_sum
+
+    target_eff = target_value + base_vbytes * fee_rate
+    max_tries = 100000
+    
+    stack = [(0, 0, base_vbytes, 0, [])]
+    tries = 0
+    
+    while stack:
+        if tries >= max_tries:
+            return None
+            
+        idx, curr_val, curr_vbytes, curr_eff, sel = stack.pop()
+        
+        req_fee_no = ceil(curr_vbytes * fee_rate)
+        if curr_val >= target_value + req_fee_no:
+            if change_template:
+                req_fee_with = ceil((curr_vbytes + change_out_size) * fee_rate)
+                excess = curr_val - target_value - req_fee_with
+            else:
+                excess = curr_val - target_value - req_fee_no
+                
+            if excess < 546:
+                return sel
+            else:
+                continue # Overshot
+                
+        if idx >= len(valid_utxos):
+            continue
+            
+        if curr_eff + suffix_eff[idx] < target_eff - 1:
+            continue
+            
+        tries += 1
+        
+        # Add Exclude branch
+        stack.append((idx + 1, curr_val, curr_vbytes, curr_eff, sel))
+        
+        # Add Include branch (processed first because LIFO)
+        u, in_size, eff_val = valid_utxos[idx]
+        stack.append((idx + 1, curr_val + u["value_sats"], curr_vbytes + in_size, curr_eff + eff_val, sel + [u]))
+        
+    return None
+
 def main():
     if len(sys.argv) < 3:
         sys.exit(1)
@@ -87,40 +151,63 @@ def main():
     actual_fee = 0
     final_vbytes = 0
     
-    # Selection Loop
-    for utxo in utxos:
-        selected_utxos.append(utxo)
-        current_value += utxo["value_sats"]
-        
-        est_vbytes_no_change = estimate_vbytes(selected_utxos, tx_outputs_count, None)
-        req_fee_no_change = ceil(est_vbytes_no_change * fee_rate)
-        
-        if send_all_payment_idx is not None:
-            # We just accumulate to max inputs or all utxos if safe
-            continue
+    requested_strategy = fixture.get("strategy", "auto").lower()
+    
+    bnb_match = None
+    applied_strategy = "greedy"
+    
+    if send_all_payment_idx is None and requested_strategy in ["auto", "bnb"]:
+        try:
+            bnb_match = solve_bnb(fixture["utxos"], target_value, tx_outputs_count, fee_rate, change_template, change_type)
+        except Exception:
+            pass
+            
+    if requested_strategy == "bnb" and bnb_match is None:
+        error_exit("NO_EXACT_MATCH", "Branch & Bound could not find an exact match to avoid change.", output_path)
+            
+    if bnb_match is not None:
+        selected_utxos = bnb_match
+        current_value = sum(u["value_sats"] for u in selected_utxos)
+        final_vbytes = estimate_vbytes(selected_utxos, tx_outputs_count, None)
+        actual_fee = current_value - target_value
+        has_change = False
+        expected_change = 0
+        applied_strategy = "branch_and_bound"
+    else:
+        # Greedy Fallback Selection Loop
+        for utxo in utxos:
+            selected_utxos.append(utxo)
+            current_value += utxo["value_sats"]
+            
+            est_vbytes_no_change = estimate_vbytes(selected_utxos, tx_outputs_count, None)
+            req_fee_no_change = ceil(est_vbytes_no_change * fee_rate)
+            
+            if send_all_payment_idx is not None:
+                # We just accumulate to max inputs or all utxos if safe
+                continue
 
-        if current_value >= target_value + req_fee_no_change:
-            # We can afford the transaction without change.
-            est_vbytes_with_change = estimate_vbytes(selected_utxos, tx_outputs_count, change_type)
-            req_fee_with_change = ceil(est_vbytes_with_change * fee_rate)
-            
-            potential_change = current_value - target_value - req_fee_with_change
-            
-            if change_template and potential_change >= 546:
-                # We have enough to create a non-dust change output
-                has_change = True
-                expected_change = potential_change
-                actual_fee = req_fee_with_change
-                final_vbytes = est_vbytes_with_change
-                break
-            elif current_value >= target_value + req_fee_no_change:
-                # The excess is < 546 (dust) or change template missing.
-                # Drop change output, allocate all excess to miner fee.
-                has_change = False
-                expected_change = 0
-                actual_fee = current_value - target_value
-                final_vbytes = est_vbytes_no_change
-                break
+            if current_value >= target_value + req_fee_no_change:
+                # We can afford the transaction without change.
+                est_vbytes_with_change = estimate_vbytes(selected_utxos, tx_outputs_count, change_type)
+                req_fee_with_change = ceil(est_vbytes_with_change * fee_rate)
+                
+                potential_change = current_value - target_value - req_fee_with_change
+                
+                if change_template and potential_change >= 546:
+                    # We have enough to create a non-dust change output
+                    has_change = True
+                    expected_change = potential_change
+                    actual_fee = req_fee_with_change
+                    final_vbytes = est_vbytes_with_change
+                    break
+                elif current_value >= target_value + req_fee_no_change:
+                    # The excess is < 546 (dust) or change template missing.
+                    # Drop change output, allocate all excess to miner fee.
+                    has_change = False
+                    expected_change = 0
+                    actual_fee = current_value - target_value
+                    final_vbytes = est_vbytes_no_change
+                    break
 
     if send_all_payment_idx is not None:
         # Allocate all remaining funds minus fee to the send_all payment
@@ -269,7 +356,7 @@ def main():
     report = {
         "ok": True,
         "network": network,
-        "strategy": "greedy",
+        "strategy": applied_strategy,
         "selected_inputs": selected_utxos,
         "total_utxos": len(fixture["utxos"]),
         "unused_utxos": unused_utxos,

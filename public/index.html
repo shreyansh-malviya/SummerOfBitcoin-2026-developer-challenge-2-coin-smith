@@ -24,6 +24,11 @@
                 <option value="">Select a Fixture...</option>
                 <optgroup label="Challenge Fixtures" id="std-group"></optgroup>
             </select>
+            <select id="strategy-selector" class="glass-input" style="max-width: 140px;">
+                <option value="auto" selected>Auto</option>
+                <option value="bnb">Branch & Bound</option>
+                <option value="greedy">Greedy</option>
+            </select>
             <div class="upload-wrapper">
                 <label class="custom-file-upload">
                     <input type="file" id="json-file" accept=".json" />
@@ -52,7 +57,13 @@
                                 transaction is for. Mainnet uses real BTC; testnet is for testing only. Scripts and
                                 addresses are network-specific.</span></span></h3>
                     <div class="stat-value" id="stat-network" style="text-transform: capitalize;">--</div>
-                    <div class="stat-unit" id="stat-strategy">Strategy</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <h3>Strategy <span class="tip" tabindex="0">i<span class="tip-box">Coin selection algorithm used.
+                                Branch & Bound looks for exact matches to avoid change. Greedy picks largest UTXOs
+                                first.</span></span></h3>
+                    <div class="stat-value" id="stat-strategy" style="text-transform: capitalize; color: #eab308;">--
+                    </div>
                 </div>
                 <div class="glass-card stat-card">
                     <h3>VBytes / Base Size <span class="tip" tabindex="0">i<span class="tip-box">Virtual bytes (vB) is
@@ -79,7 +90,7 @@
                     <h3>UTXOs Used <span class="tip" tabindex="0">i<span class="tip-box">How many Unspent Transaction
                                 Outputs were selected as inputs. Each UTXO is a "coin" in your wallet. More inputs =
                                 larger tx = higher fee.</span></span></h3>
-                    <div class="stat-value" id="stat-utxos-used" style="color:#a78bfa;">--</div>
+                    <div class="stat-value" id="stat-utxos-used" style="color:#eab308;">--</div>
                     <div class="stat-unit" id="stat-utxos-label">of -- available</div>
                 </div>
             </div>
