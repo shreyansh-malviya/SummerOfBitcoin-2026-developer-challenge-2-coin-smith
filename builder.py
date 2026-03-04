@@ -184,9 +184,10 @@ def main():
         utxos_smallest = sorted(utxos, key=lambda x: x["value_sats"])
         fallback_strategies["smallest_first"] = utxos_smallest
         
-        # 3. Blackjack (Randomized/Shuffled - attempt 15 iterations to find a better fit)
+        # 3. Blackjack (Randomized/Shuffled - attempt dynamic iterations to find a better fit)
         import random
-        for i in range(15):
+        iterations = min(max(len(utxos) * 10, 50), 1000)
+        for i in range(iterations):
              shuffled = list(utxos)
              random.shuffle(shuffled)
              fallback_strategies[f"blackjack_{i}"] = shuffled
