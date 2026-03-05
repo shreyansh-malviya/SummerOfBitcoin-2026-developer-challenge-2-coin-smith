@@ -1,0 +1,467 @@
+{
+  "_description": "Greedy-vs-BnB benchmark: 50\u00d72 BTC + 90 BTC + 30 BTC UTXOs, target 100 BTC. Greedy picks [90+30] (2 inputs, change=20 BTC). BnB finds exact match [50\u00d72] (50 inputs, no change). At any realistic fee rate, greedy wins on fees.",
+  "_expect": {
+    "greedy": {
+      "inputs": [
+        90,
+        30
+      ],
+      "n_inputs": 2,
+      "change_btc": 20,
+      "approx_vbytes": 246
+    },
+    "bnb": {
+      "inputs": [
+        "2 BTC \u00d7 50"
+      ],
+      "n_inputs": 50,
+      "change_btc": 0,
+      "approx_vbytes": 3431
+    },
+    "winner": "greedy \u2014 BnB pays ~14x more in fees to avoid change"
+  },
+  "network": "mainnet",
+  "utxos": [
+    {
+      "txid": "0000000000000000000000000000000000000000000000000000000000000000",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140000000000000000000000000000000000000000",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_000_val_2btc"
+    },
+    {
+      "txid": "0101010101010101010101010101010101010101010101010101010101010101",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140101010101010101010101010101010101010101",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_001_val_2btc"
+    },
+    {
+      "txid": "0202020202020202020202020202020202020202020202020202020202020202",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140202020202020202020202020202020202020202",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_002_val_2btc"
+    },
+    {
+      "txid": "0303030303030303030303030303030303030303030303030303030303030303",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140303030303030303030303030303030303030303",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_003_val_2btc"
+    },
+    {
+      "txid": "0404040404040404040404040404040404040404040404040404040404040404",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140404040404040404040404040404040404040404",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_004_val_2btc"
+    },
+    {
+      "txid": "0505050505050505050505050505050505050505050505050505050505050505",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140505050505050505050505050505050505050505",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_005_val_2btc"
+    },
+    {
+      "txid": "0606060606060606060606060606060606060606060606060606060606060606",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140606060606060606060606060606060606060606",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_006_val_2btc"
+    },
+    {
+      "txid": "0707070707070707070707070707070707070707070707070707070707070707",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140707070707070707070707070707070707070707",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_007_val_2btc"
+    },
+    {
+      "txid": "0808080808080808080808080808080808080808080808080808080808080808",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140808080808080808080808080808080808080808",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_008_val_2btc"
+    },
+    {
+      "txid": "0909090909090909090909090909090909090909090909090909090909090909",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140909090909090909090909090909090909090909",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_009_val_2btc"
+    },
+    {
+      "txid": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_010_val_2btc"
+    },
+    {
+      "txid": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_011_val_2btc"
+    },
+    {
+      "txid": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_012_val_2btc"
+    },
+    {
+      "txid": "0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_013_val_2btc"
+    },
+    {
+      "txid": "0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_014_val_2btc"
+    },
+    {
+      "txid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00140f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_015_val_2btc"
+    },
+    {
+      "txid": "1010101010101010101010101010101010101010101010101010101010101010",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141010101010101010101010101010101010101010",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_016_val_2btc"
+    },
+    {
+      "txid": "1111111111111111111111111111111111111111111111111111111111111111",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141111111111111111111111111111111111111111",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_017_val_2btc"
+    },
+    {
+      "txid": "1212121212121212121212121212121212121212121212121212121212121212",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141212121212121212121212121212121212121212",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_018_val_2btc"
+    },
+    {
+      "txid": "1313131313131313131313131313131313131313131313131313131313131313",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141313131313131313131313131313131313131313",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_019_val_2btc"
+    },
+    {
+      "txid": "1414141414141414141414141414141414141414141414141414141414141414",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141414141414141414141414141414141414141414",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_020_val_2btc"
+    },
+    {
+      "txid": "1515151515151515151515151515151515151515151515151515151515151515",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141515151515151515151515151515151515151515",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_021_val_2btc"
+    },
+    {
+      "txid": "1616161616161616161616161616161616161616161616161616161616161616",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141616161616161616161616161616161616161616",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_022_val_2btc"
+    },
+    {
+      "txid": "1717171717171717171717171717171717171717171717171717171717171717",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141717171717171717171717171717171717171717",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_023_val_2btc"
+    },
+    {
+      "txid": "1818181818181818181818181818181818181818181818181818181818181818",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141818181818181818181818181818181818181818",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_024_val_2btc"
+    },
+    {
+      "txid": "1919191919191919191919191919191919191919191919191919191919191919",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141919191919191919191919191919191919191919",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_025_val_2btc"
+    },
+    {
+      "txid": "1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_026_val_2btc"
+    },
+    {
+      "txid": "1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_027_val_2btc"
+    },
+    {
+      "txid": "1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_028_val_2btc"
+    },
+    {
+      "txid": "1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_029_val_2btc"
+    },
+    {
+      "txid": "1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_030_val_2btc"
+    },
+    {
+      "txid": "1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00141f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_031_val_2btc"
+    },
+    {
+      "txid": "2020202020202020202020202020202020202020202020202020202020202020",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142020202020202020202020202020202020202020",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_032_val_2btc"
+    },
+    {
+      "txid": "2121212121212121212121212121212121212121212121212121212121212121",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142121212121212121212121212121212121212121",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_033_val_2btc"
+    },
+    {
+      "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142222222222222222222222222222222222222222",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_034_val_2btc"
+    },
+    {
+      "txid": "2323232323232323232323232323232323232323232323232323232323232323",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142323232323232323232323232323232323232323",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_035_val_2btc"
+    },
+    {
+      "txid": "2424242424242424242424242424242424242424242424242424242424242424",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142424242424242424242424242424242424242424",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_036_val_2btc"
+    },
+    {
+      "txid": "2525252525252525252525252525252525252525252525252525252525252525",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142525252525252525252525252525252525252525",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_037_val_2btc"
+    },
+    {
+      "txid": "2626262626262626262626262626262626262626262626262626262626262626",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142626262626262626262626262626262626262626",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_038_val_2btc"
+    },
+    {
+      "txid": "2727272727272727272727272727272727272727272727272727272727272727",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142727272727272727272727272727272727272727",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_039_val_2btc"
+    },
+    {
+      "txid": "2828282828282828282828282828282828282828282828282828282828282828",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142828282828282828282828282828282828282828",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_040_val_2btc"
+    },
+    {
+      "txid": "2929292929292929292929292929292929292929292929292929292929292929",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142929292929292929292929292929292929292929",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_041_val_2btc"
+    },
+    {
+      "txid": "2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_042_val_2btc"
+    },
+    {
+      "txid": "2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_043_val_2btc"
+    },
+    {
+      "txid": "2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_044_val_2btc"
+    },
+    {
+      "txid": "2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_045_val_2btc"
+    },
+    {
+      "txid": "2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_046_val_2btc"
+    },
+    {
+      "txid": "2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00142f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_047_val_2btc"
+    },
+    {
+      "txid": "3030303030303030303030303030303030303030303030303030303030303030",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00143030303030303030303030303030303030303030",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_048_val_2btc"
+    },
+    {
+      "txid": "3131313131313131313131313131313131313131313131313131313131313131",
+      "vout": 0,
+      "value_sats": 200000000,
+      "script_pubkey_hex": "00143131313131313131313131313131313131313131",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_049_val_2btc"
+    },
+    {
+      "txid": "3232323232323232323232323232323232323232323232323232323232323232",
+      "vout": 0,
+      "value_sats": 9000000000,
+      "script_pubkey_hex": "00143232323232323232323232323232323232323232",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_050_val_90btc"
+    },
+    {
+      "txid": "3333333333333333333333333333333333333333333333333333333333333333",
+      "vout": 0,
+      "value_sats": 3000000000,
+      "script_pubkey_hex": "00143333333333333333333333333333333333333333",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_051_val_30btc"
+    },
+    {
+      "txid": "3434343434343434343434343434343434343434343434343434343434343434",
+      "vout": 0,
+      "value_sats": 7020,
+      "script_pubkey_hex": "00143434343434343434343434343434343434343434",
+      "script_type": "p2wpkh",
+      "address": "bc1q_utxo_052_fee_cover_bnb"
+    }
+  ],
+  "payments": [
+    {
+      "address": "bc1q_payment_100btc",
+      "script_pubkey_hex": "0014c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8",
+      "script_type": "p2wpkh",
+      "value_sats": 10000000000
+    }
+  ],
+  "change": {
+    "address": "bc1q_change",
+    "script_pubkey_hex": "0014c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9",
+    "script_type": "p2wpkh"
+  },
+  "fee_rate_sat_vb": 2,
+  "policy": {
+    "max_inputs": 100
+  }
+}

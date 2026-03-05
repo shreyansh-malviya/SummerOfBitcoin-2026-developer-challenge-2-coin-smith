@@ -1,0 +1,45 @@
+{
+  "_description": "All inputs are p2tr (taproot). RBF true. Verifies that nSequence = 0xFFFFFFFD is applied to taproot inputs, not just p2wpkh.",
+  "_expect": {
+    "nSequence": "0xFFFFFFFD",
+    "nLockTime": 0,
+    "input_types": ["p2tr", "p2tr"]
+  },
+  "network": "mainnet",
+  "rbf": true,
+  "utxos": [
+    {
+      "txid": "1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+      "vout": 0,
+      "value_sats": 50000,
+      "script_pubkey_hex": "51201a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+      "script_type": "p2tr",
+      "address": "bc1pzgzgzgzgzgzgzgzgzgzgzgzgzgzgzgzgzgzgzgzgzgzgzgzgzgzgzgzgzsxmlr0"
+    },
+    {
+      "txid": "2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b",
+      "vout": 0,
+      "value_sats": 50000,
+      "script_pubkey_hex": "51202b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b",
+      "script_type": "p2tr",
+      "address": "bc1p9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9awlcnxs"
+    }
+  ],
+  "payments": [
+    {
+      "address": "bc1qw368gar5w368gar5w368gar5w368gar5tjswwg",
+      "script_pubkey_hex": "00147474747474747474747474747474747474747474",
+      "script_type": "p2wpkh",
+      "value_sats": 70000
+    }
+  ],
+  "change": {
+    "address": "bc1qw46h2at4w46h2at4w46h2at4w46h2at42z30yf",
+    "script_pubkey_hex": "00147575757575757575757575757575757575757575",
+    "script_type": "p2wpkh"
+  },
+  "fee_rate_sat_vb": 2,
+  "policy": {
+    "max_inputs": 5
+  }
+}

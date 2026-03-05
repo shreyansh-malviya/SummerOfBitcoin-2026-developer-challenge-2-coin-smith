@@ -1,0 +1,52 @@
+{
+  "_description": "RBF true with 3 mixed inputs (p2wpkh + p2tr + p2wpkh). ALL inputs must have nSequence = 0xFFFFFFFD.",
+  "_expect": {
+    "nSequence_all_inputs": "0xFFFFFFFD",
+    "nLockTime": 0
+  },
+  "network": "mainnet",
+  "rbf": true,
+  "utxos": [
+    {
+      "txid": "aaaa0000aaaa0000aaaa0000aaaa0000aaaa0000aaaa0000aaaa0000aaaa0000",
+      "vout": 0,
+      "value_sats": 30000,
+      "script_pubkey_hex": "0014aaaa0000aaaa0000aaaa0000aaaa0000aaaa0000",
+      "script_type": "p2wpkh",
+      "address": "bc1q14z3pqqz14z3pqqz14z3pqqz14z3pqqz5hxxy0"
+    },
+    {
+      "txid": "bbbb1111bbbb1111bbbb1111bbbb1111bbbb1111bbbb1111bbbb1111bbbb1111",
+      "vout": 0,
+      "value_sats": 30000,
+      "script_pubkey_hex": "5120bbbb1111bbbb1111bbbb1111bbbb1111bbbb1111bbbb1111bbbb1111bbbb1111",
+      "script_type": "p2tr",
+      "address": "bc1phwwz3ggxhwwz3ggxhwwz3ggxhwwz3ggxhwwz3ggxhwwz3ggxhwwz3g7dkfme"
+    },
+    {
+      "txid": "cccc2222cccc2222cccc2222cccc2222cccc2222cccc2222cccc2222cccc2222",
+      "vout": 1,
+      "value_sats": 20000,
+      "script_pubkey_hex": "0014cccc2222cccc2222cccc2222cccc2222cccc2222",
+      "script_type": "p2wpkh",
+      "address": "bc1qenjy5pqenjy5pqenjy5pqenjy5pqenjy53gkngh"
+    }
+  ],
+  "payments": [
+    {
+      "address": "bc1qw368gar5w368gar5w368gar5w368gar5tjswwg",
+      "script_pubkey_hex": "00147474747474747474747474747474747474747474",
+      "script_type": "p2wpkh",
+      "value_sats": 60000
+    }
+  ],
+  "change": {
+    "address": "bc1qw46h2at4w46h2at4w46h2at4w46h2at42z30yf",
+    "script_pubkey_hex": "00147575757575757575757575757575757575757575",
+    "script_type": "p2wpkh"
+  },
+  "fee_rate_sat_vb": 2,
+  "policy": {
+    "max_inputs": 5
+  }
+}

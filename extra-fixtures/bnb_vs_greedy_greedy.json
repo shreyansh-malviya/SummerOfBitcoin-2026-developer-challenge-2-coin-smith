@@ -1,0 +1,36 @@
+{
+    "network": "testnet",
+    "strategy": "greedy",
+    "fee_rate_sat_vb": 5,
+    "utxos": [
+        {
+            "txid": "1111111111111111111111111111111111111111111111111111111111111111",
+            "vout": 0,
+            "value_sats": 100000,
+            "script_pubkey_hex": "00140000000000000000000000000000000000000000",
+            "script_type": "p2wpkh",
+            "address": "tb1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq25h7m6"
+        },
+        {
+            "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+            "vout": 1,
+            "value_sats": 50550,
+            "script_pubkey_hex": "00140000000000000000000000000000000000000000",
+            "script_type": "p2wpkh",
+            "address": "tb1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq25h7m6"
+        }
+    ],
+    "payments": [
+        {
+            "value_sats": 50000,
+            "address": "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx",
+            "script_pubkey_hex": "0014751e76e8199196d454941c45d1b3a323f1433bd6",
+            "script_type": "p2wpkh"
+        }
+    ],
+    "change": {
+        "address": "tb1q7w00k9k3clynt8ny2d3k4kxxknsnf7x4n7ud7w",
+        "script_pubkey_hex": "0014d4e0b021d7b1af2a3262efff9dafd3b8364cedfd",
+        "script_type": "p2wpkh"
+    }
+}

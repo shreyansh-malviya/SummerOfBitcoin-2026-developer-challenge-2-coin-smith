@@ -1,0 +1,37 @@
+{
+  "_description": "RBF true + effective send-all: payment amount is sized so leftover after fee is dust (dropped). No change output created. nSequence = 0xFFFFFFFD. Tests that RBF fields still apply when there is no change.",
+  "_expect": {
+    "nSequence": "0xFFFFFFFD",
+    "nLockTime": 0,
+    "change_output": false
+  },
+  "network": "mainnet",
+  "rbf": true,
+  "utxos": [
+    {
+      "txid": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef01",
+      "vout": 0,
+      "value_sats": 50000,
+      "script_pubkey_hex": "0014efefefefefefefefefefefefefefefefefefefef",
+      "script_type": "p2wpkh",
+      "address": "bc1qahwhwhwhwhwhwhwhwhwhwhwhwhwhwhwhwhwhwl57v8m"
+    }
+  ],
+  "payments": [
+    {
+      "address": "bc1qw368gar5w368gar5w368gar5w368gar5tjswwg",
+      "script_pubkey_hex": "00147474747474747474747474747474747474747474",
+      "script_type": "p2wpkh",
+      "value_sats": 49450
+    }
+  ],
+  "change": {
+    "address": "bc1qw46h2at4w46h2at4w46h2at4w46h2at42z30yf",
+    "script_pubkey_hex": "00147575757575757575757575757575757575757575",
+    "script_type": "p2wpkh"
+  },
+  "fee_rate_sat_vb": 5,
+  "policy": {
+    "max_inputs": 5
+  }
+}

@@ -333,7 +333,7 @@ h2 {
 }
 
 .code-input {
-    width: 100%;
+    width: auto; flex: 1;
     background: rgba(0, 0, 0, 0.4);
     border: 1px solid var(--glass-border);
     color: #38bdf8;
@@ -534,7 +534,7 @@ h2 {
 
 /* Balance Summary Table */
 .balance-table {
-    width: 100%;
+    width: auto; flex: 1;
     border-collapse: collapse;
     font-size: 0.95rem;
 }
@@ -646,5 +646,5 @@ h2 {
 }
 
 .wide {
-    width: 100%;
+    width: auto; flex: 1;
 }

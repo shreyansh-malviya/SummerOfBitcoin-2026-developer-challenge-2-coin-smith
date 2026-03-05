@@ -413,7 +413,7 @@ def main():
     tx_in_bytes += varint(len(selected_utxos))
     
     for inp in selected_utxos:
-        # txid is hex string
+        # txid is hex string - PSBT global tx requires the little-endian sequence but we just reversed it again during signature derivation.
         txid_bytes = bytes.fromhex(inp["txid"])[::-1]
         vout_bytes = inp["vout"].to_bytes(4, "little")
         script_sig_len = b"\x00" 

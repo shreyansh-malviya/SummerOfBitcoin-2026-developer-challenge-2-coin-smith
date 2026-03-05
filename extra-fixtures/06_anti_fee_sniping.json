@@ -1,0 +1,38 @@
+{
+  "_description": "Anti-fee-sniping: rbf=true + current_height provided, NO explicit locktime. nLockTime must be set to current_height (840123). nSequence = 0xFFFFFFFD.",
+  "_expect": {
+    "nLockTime": 840123,
+    "nSequence": "0xFFFFFFFD",
+    "note": "locktime derived from current_height, not an explicit locktime field"
+  },
+  "network": "mainnet",
+  "rbf": true,
+  "current_height": 840123,
+  "utxos": [
+    {
+      "txid": "ffff5555ffff5555ffff5555ffff5555ffff5555ffff5555ffff5555ffff5555",
+      "vout": 0,
+      "value_sats": 90000,
+      "script_pubkey_hex": "0014ffff5555ffff5555ffff5555ffff5555ffff5555",
+      "script_type": "p2wpkh",
+      "address": "bc1qllllaqqqllllaqqqllllaqqqllllaqqqlmhwgzy"
+    }
+  ],
+  "payments": [
+    {
+      "address": "bc1qw368gar5w368gar5w368gar5w368gar5tjswwg",
+      "script_pubkey_hex": "00147474747474747474747474747474747474747474",
+      "script_type": "p2wpkh",
+      "value_sats": 60000
+    }
+  ],
+  "change": {
+    "address": "bc1qw46h2at4w46h2at4w46h2at4w46h2at42z30yf",
+    "script_pubkey_hex": "00147575757575757575757575757575757575757575",
+    "script_type": "p2wpkh"
+  },
+  "fee_rate_sat_vb": 2,
+  "policy": {
+    "max_inputs": 5
+  }
+}

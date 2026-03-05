@@ -1,0 +1,60 @@
+{
+  "_description": "max_inputs=2 but 4 UTXOs available. Only 2 inputs should be selected. Tests that policy.max_inputs is strictly enforced during coin selection.",
+  "_expect": {
+    "max_inputs_used": 2,
+    "note": "coin selector must not exceed policy.max_inputs regardless of available UTXOs"
+  },
+  "network": "mainnet",
+  "rbf": true,
+  "utxos": [
+    {
+      "txid": "aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111",
+      "vout": 0,
+      "value_sats": 40000,
+      "script_pubkey_hex": "0014aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111",
+      "script_type": "p2wpkh",
+      "address": "bc1q14z3ggxz14z3ggxz14z3ggxz14z3ggxz2l8hft"
+    },
+    {
+      "txid": "bbbb2222bbbb2222bbbb2222bbbb2222bbbb2222bbbb2222bbbb2222bbbb2222",
+      "vout": 0,
+      "value_sats": 40000,
+      "script_pubkey_hex": "0014bbbb2222bbbb2222bbbb2222bbbb2222bbbb2222",
+      "script_type": "p2wpkh",
+      "address": "bc1qzwwz55pzwwz55pzwwz55pzwwz55pzwwzsnpznn"
+    },
+    {
+      "txid": "cccc3333cccc3333cccc3333cccc3333cccc3333cccc3333cccc3333cccc3333",
+      "vout": 0,
+      "value_sats": 40000,
+      "script_pubkey_hex": "0014cccc3333cccc3333cccc3333cccc3333cccc3333",
+      "script_type": "p2wpkh",
+      "address": "bc1qenjy66penjy66penjy66penjy66penjy64g2a3h"
+    },
+    {
+      "txid": "dddd4444dddd4444dddd4444dddd4444dddd4444dddd4444dddd4444dddd4444",
+      "vout": 0,
+      "value_sats": 40000,
+      "script_pubkey_hex": "0014dddd4444dddd4444dddd4444dddd4444dddd4444",
+      "script_type": "p2wpkh",
+      "address": "bc1qmhh6vvxmhh6vvxmhh6vvxmhh6vvxmhh6q46q3v"
+    }
+  ],
+  "payments": [
+    {
+      "address": "bc1qw368gar5w368gar5w368gar5w368gar5tjswwg",
+      "script_pubkey_hex": "00147474747474747474747474747474747474747474",
+      "script_type": "p2wpkh",
+      "value_sats": 50000
+    }
+  ],
+  "change": {
+    "address": "bc1qw46h2at4w46h2at4w46h2at4w46h2at42z30yf",
+    "script_pubkey_hex": "00147575757575757575757575757575757575757575",
+    "script_type": "p2wpkh"
+  },
+  "fee_rate_sat_vb": 2,
+  "policy": {
+    "max_inputs": 2
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "_description": "High fee rate (20 sat/vb). Change output would be dust (< 546 sats) and should be dropped or added to fee instead. Tests dust-prevention logic.",
+  "_expect": {
+    "note": "If change < 546 sats after fee, change output must be omitted and those sats added to miner fee"
+  },
+  "network": "mainnet",
+  "rbf": true,
+  "utxos": [
+    {
+      "txid": "3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "vout": 0,
+      "value_sats": 24000,
+      "script_pubkey_hex": "00143c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "script_type": "p2wpkh",
+      "address": "bc1q8ese8p38ese8p38ese8p38ese8p38ese8sln5lg"
+    }
+  ],
+  "payments": [
+    {
+      "address": "bc1qw368gar5w368gar5w368gar5w368gar5tjswwg",
+      "script_pubkey_hex": "00147474747474747474747474747474747474747474",
+      "script_type": "p2wpkh",
+      "value_sats": 21500
+    }
+  ],
+  "change": {
+    "address": "bc1qw46h2at4w46h2at4w46h2at4w46h2at42z30yf",
+    "script_pubkey_hex": "00147575757575757575757575757575757575757575",
+    "script_type": "p2wpkh"
+  },
+  "fee_rate_sat_vb": 20,
+  "policy": {
+    "max_inputs": 5
+  }
+}

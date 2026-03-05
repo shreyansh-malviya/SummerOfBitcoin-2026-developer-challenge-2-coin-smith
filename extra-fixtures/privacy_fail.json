@@ -1,0 +1,38 @@
+{
+    "network": "testnet",
+    "utxos": [
+        {
+            "txid": "1111111111111111111111111111111111111111111111111111111111111111",
+            "vout": 0,
+            "value_sats": 100000,
+            "script_pubkey_hex": "00141234123412341234123412341234123412341234",
+            "script_type": "p2wpkh",
+            "address": "tb1q_REUSE_ME"
+        },
+        {
+            "txid": "2222222222222222222222222222222222222222222222222222222222222222",
+            "vout": 0,
+            "value_sats": 100000,
+            "script_pubkey_hex": "00141234123412341234123412341234123412341234",
+            "script_type": "p2wpkh",
+            "address": "tb1q_REUSE_ME"
+        }
+    ],
+    "payments": [
+        {
+            "address": "tb1q_payment",
+            "script_pubkey_hex": "00145555555555555555555555555555555555555555",
+            "script_type": "p2wpkh",
+            "value_sats": 50000
+        }
+    ],
+    "change": {
+        "address": "tb1q_REUSE_ME",
+        "script_pubkey_hex": "00141234123412341234123412341234123412341234",
+        "script_type": "p2wpkh"
+    },
+    "fee_rate_sat_vb": 10,
+    "policy": {
+        "max_inputs": 5
+    }
+}

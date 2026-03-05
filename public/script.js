@@ -28,6 +28,87 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Copy Final TX Hex to clipboard
+    const copyTxBtn = document.getElementById('copy-tx-btn');
+    if (copyTxBtn) {
+        copyTxBtn.addEventListener('click', () => {
+            const txInput = document.getElementById('final-tx-hex');
+            if (txInput && txInput.value && !txInput.value.includes('Awaiting')) {
+                navigator.clipboard.writeText(txInput.value).then(() => {
+                    const originalHTML = copyTxBtn.innerHTML;
+                    copyTxBtn.innerHTML = '<i data-lucide="check" style="color:#10b981;"></i>';
+                    lucide.createIcons();
+                    setTimeout(() => {
+                        copyTxBtn.innerHTML = originalHTML;
+                        lucide.createIcons();
+                    }, 2000);
+                }).catch(err => console.error('Failed to copy TX Hex:', err));
+            }
+        });
+    }
+
+    // ── Pre-flight check for signing ─────────────────────────────────────────
+    // Validates script types and PSBT presence WITHOUT checking private key match.
+    // Returns { ok: boolean, reason: string }
+    function canSign(data) {
+        if (!data || !data.psbt_base64) return { ok: false, reason: 'No PSBT available yet — build a transaction first.' };
+        if (!data.selected_inputs || data.selected_inputs.length === 0) return { ok: false, reason: 'No inputs selected in this transaction.' };
+        const unsupported = data.selected_inputs.filter(i => i.script_type && i.script_type !== 'p2wpkh');
+        if (unsupported.length > 0) {
+            const types = [...new Set(unsupported.map(i => i.script_type))].join(', ');
+            return { ok: false, reason: `Signer only supports P2WPKH inputs. Found unsupported type(s): ${types}.` };
+        }
+        return { ok: true, reason: 'Inputs are P2WPKH — ready to sign.' };
+    }
+
+    // Handle PSBT Signing
+    const signPsbtBtn = document.getElementById('sign-psbt-btn');
+    const privKeyInput = document.getElementById('signer-private-key');
+    const finalTxOutput = document.getElementById('final-tx-hex');
+
+    if (signPsbtBtn) {
+        signPsbtBtn.addEventListener('click', async () => {
+            const psbtBase64 = document.getElementById('stat-psbt').value;
+
+            if (!psbtBase64 || psbtBase64 === '--') {
+                alert("No PSBT available to sign. Please build a transaction first.");
+                return;
+            }
+
+            const originalBtnHtml = signPsbtBtn.innerHTML;
+            signPsbtBtn.innerHTML = '<div class="spinner" style="width:16px;height:16px;border-width:2px;display:inline-block;vertical-align:middle;"></div> Signing...';
+            signPsbtBtn.disabled = true;
+
+            try {
+                const res = await fetch('/api/sign', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        psbt_base64: psbtBase64
+                    })
+                });
+
+                const data = await res.json();
+
+                if (data.ok && data.final_tx_hex) {
+                    finalTxOutput.value = data.final_tx_hex;
+                    finalTxOutput.style.color = '#38bdf8'; // turn blue to indicate success
+                    finalTxOutput.style.borderColor = 'rgba(56, 189, 248, 0.4)';
+                } else {
+                    alert(`Signing Error: ${data.error ? data.error.message : 'Unknown error'}`);
+                    finalTxOutput.value = 'Signing Failed';
+                    finalTxOutput.style.color = '#ef4444';
+                }
+            } catch (err) {
+                alert("Network error communicating with signing API.");
+            } finally {
+                signPsbtBtn.innerHTML = originalBtnHtml;
+                signPsbtBtn.disabled = false;
+                lucide.createIcons();
+            }
+        });
+    }
+
     let currentFixtureData = null;
 
     // Fetch fixtures on load
@@ -136,6 +217,23 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('stat-locktime-type').textContent = (data.locktime_type || 'none').replace('_', ' ');
         document.getElementById('stat-psbt').value = data.psbt_base64 || "Missing PSBT string";
 
+        // ── Pre-flight gate: enable/disable the Sign button based on script type ──
+        const signBtn = document.getElementById('sign-psbt-btn');
+        const txHexEl = document.getElementById('final-tx-hex');
+        if (signBtn) {
+            const check = canSign(data);
+            signBtn.disabled = !check.ok;
+            signBtn.title = check.reason;
+            signBtn.style.opacity = check.ok ? '1' : '0.45';
+            signBtn.style.cursor = check.ok ? 'pointer' : 'not-allowed';
+        }
+        // Clear the TX hex output so it's blank until actually signed
+        if (txHexEl) {
+            txHexEl.value = '';
+            txHexEl.style.color = '#4b5563';
+            txHexEl.placeholder = 'Click \'Sign & Finalize\' to generate...';
+        }
+
         // Warnings
         const WARNING_META = {
             // --- Required (spec) ---
@@ -176,6 +274,156 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             wBox.classList.add('hidden');
         }
+
+        // ─── Privacy Score Engine (Multi-Heuristic) ───────────────────────────
+        // Starts at 100 and deducts points for each detected privacy leak.
+        // Based on real Bitcoin wallet analysis techniques.
+        let privacyScore = 100;
+        let privacyWarnings = [];
+        let privacyGood = [];
+
+        const inputs = data.selected_inputs || [];
+        const outputs = data.outputs || [];
+        const changeIdx = data.change_index;
+
+        // ── Helpers ──────────────────────────────────────────────────────────
+        const identity = o => o.address || o.script_pubkey_hex || '';
+        const isRound = v => v > 0 && (v % 10000 === 0 || v % 100000 === 0);
+
+        // 1. Input Address Reuse (-25)
+        //    Multiple inputs from the same script prove common ownership to
+        //    anyone inspecting the blockchain.
+        const inputIds = inputs.map(identity).filter(Boolean);
+        const uniqueInputIds = new Set(inputIds);
+        if (inputIds.length > 0 && uniqueInputIds.size < inputIds.length) {
+            const reused = inputIds.length - uniqueInputIds.size;
+            privacyScore -= 25;
+            privacyWarnings.push({
+                badge: 'INPUT REUSE',
+                text: `${reused} input${reused > 1 ? 's' : ''} reuse the same address — they are provably linked on-chain.`,
+                color: '#eab308', icon: 'alert-triangle'
+            });
+        } else if (inputIds.length > 0) {
+            privacyGood.push('All inputs use distinct addresses.');
+        }
+
+        // 2. Change Linkage (-35)
+        //    If the change output uses a script that was already spent as an input,
+        //    observers can trivially distinguish payment from change.
+        if (changeIdx !== null && changeIdx !== undefined) {
+            const changeOut = outputs.find(o => o.n === changeIdx);
+            if (changeOut) {
+                const chId = identity(changeOut);
+                if (chId && uniqueInputIds.has(chId)) {
+                    privacyScore -= 35;
+                    privacyWarnings.push({
+                        badge: 'CHANGE LINKAGE',
+                        text: 'Change returns to an input address — the payment flow is fully transparent to observers.',
+                        color: '#f97316', icon: 'alert-circle'
+                    });
+                } else {
+                    privacyGood.push('Change uses a fresh address not seen in the inputs.');
+                }
+            }
+        }
+
+        // 3. Mixed Input Script Types (-15)
+        //    If inputs have heterogeneous script types (e.g. mixing p2wpkh and
+        //    p2pkh), analysts know a single wallet aggregated them. Homogeneous
+        //    inputs look like any standard wallet.
+        const scriptTypes = new Set(inputs.map(i => i.script_type).filter(Boolean));
+        if (scriptTypes.size > 1) {
+            privacyScore -= 15;
+            privacyWarnings.push({
+                badge: 'MIXED SCRIPT TYPES',
+                text: `Inputs use ${scriptTypes.size} different script types (${[...scriptTypes].join(', ')}). This is a strong wallet fingerprint.`,
+                color: '#eab308', icon: 'layers'
+            });
+        }
+
+        // 4. Round-Number Payment Heuristic (-15)
+        //    When a payment output is a suspiciously round number (e.g. 50,000 sats
+        //    or 0.01 BTC), chain analysts can identify it as the "intended" payment
+        //    rather than organic change, breaking ambiguity.
+        const paymentOutputs = outputs.filter(o => o.n !== changeIdx);
+        const hasRoundPayment = paymentOutputs.some(o => isRound(o.value_sats));
+        if (hasRoundPayment) {
+            privacyScore -= 15;
+            privacyWarnings.push({
+                badge: 'ROUND AMOUNT',
+                text: 'A payment output is a round number — analysts can fingerprint it as the intentional payment vs change.',
+                color: '#94a3b8', icon: 'circle'
+            });
+        }
+
+        // 5. Unnecessary Inputs (-10)
+        //    Using more inputs than strictly needed (over-funding) leaks wallet
+        //    structure by exposing additional UTXOs. Ideally you spend the minimum
+        //    number of inputs to cover the target.
+        if (inputs.length > 3) {
+            privacyScore -= 10;
+            privacyWarnings.push({
+                badge: 'MANY INPUTS',
+                text: `${inputs.length} inputs selected. Fewer inputs reduce the information exposed about your UTXO set.`,
+                color: '#94a3b8', icon: 'list'
+            });
+        }
+
+        // 6. No-Change (Send-All) Fingerprint (-10)
+        //    A transaction with no change output is an immediate signal that it's
+        //    a "send all" operation. While sometimes unavoidable, it reveals the
+        //    sender's intent with certainty.
+        const hasChange = changeIdx !== null && changeIdx !== undefined &&
+            outputs.some(o => o.n === changeIdx);
+        if (!hasChange && paymentOutputs.length > 0) {
+            privacyScore -= 10;
+            privacyWarnings.push({
+                badge: 'SEND-ALL',
+                text: 'No change output exists — the transaction shape reveals this is a sweep or send-all.',
+                color: '#94a3b8', icon: 'arrow-right'
+            });
+        }
+
+        // ── Clamp to [0, 100] and pick color tier ────────────────────────────
+        privacyScore = Math.max(0, Math.min(100, privacyScore));
+
+        let scoreColor, scoreLabel;
+        if (privacyScore >= 85) { scoreColor = 'var(--neon-green)'; scoreLabel = 'Excellent'; }
+        else if (privacyScore >= 65) { scoreColor = '#84cc16'; scoreLabel = 'Good'; }
+        else if (privacyScore >= 45) { scoreColor = 'var(--neon-yellow)'; scoreLabel = 'Fair'; }
+        else if (privacyScore >= 25) { scoreColor = 'var(--neon-orange)'; scoreLabel = 'Poor'; }
+        else { scoreColor = '#ef4444'; scoreLabel = 'Critical'; }
+
+        // ── Update DOM ────────────────────────────────────────────────────────
+        document.getElementById('privacy-score-value').textContent = privacyScore;
+        document.getElementById('privacy-score-value').style.color = scoreColor;
+        document.getElementById('privacy-score-bar').style.width = `${privacyScore}%`;
+        document.getElementById('privacy-score-bar').style.background = scoreColor;
+        document.getElementById('privacy-score-bar').style.boxShadow = `0 0 12px ${scoreColor}`;
+        document.getElementById('privacy-icon').style.color = scoreColor;
+
+        const privacyWarnBox = document.getElementById('privacy-warnings');
+        privacyWarnBox.innerHTML = '';
+
+        privacyWarnings.forEach(pw => {
+            privacyWarnBox.innerHTML += `
+                <div style="display:flex;align-items:flex-start;gap:0.5rem;color:${pw.color};margin-bottom:2px;">
+                    <i data-lucide="${pw.icon}" style="width:14px;height:14px;flex-shrink:0;margin-top:2px;"></i>
+                    <span><strong style="font-size:0.7rem;letter-spacing:0.05em;opacity:0.7;">[${pw.badge}]</strong> ${pw.text}</span>
+                </div>`;
+        });
+
+        if (privacyGood.length > 0 && privacyWarnings.length === 0) {
+            privacyWarnBox.innerHTML = `<div style="color:var(--neon-green);"><i data-lucide="shield-check" style="width:14px;height:14px;vertical-align:middle;"></i> ${scoreLabel}: No privacy leaks detected in this transaction.</div>`;
+        } else if (privacyGood.length > 0) {
+            privacyGood.forEach(g => {
+                privacyWarnBox.innerHTML += `<div style="color:#6ee7b7;font-size:0.82rem;margin-top:2px;"><i data-lucide="check" style="width:12px;height:12px;vertical-align:middle;"></i> ${g}</div>`;
+            });
+        }
+
+        // Score label under the number
+        document.getElementById('privacy-score-value').title = scoreLabel;
+        lucide.createIcons();
 
         // Inputs
         const inList = document.getElementById('inputs-list');

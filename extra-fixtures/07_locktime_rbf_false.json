@@ -1,0 +1,38 @@
+{
+  "_description": "locktime present but rbf=false. Locktime must still be honoured. nSequence = 0xFFFFFFFE (enables locktime, disables RBF). nLockTime = 800000.",
+  "_expect": {
+    "nLockTime": 800000,
+    "nSequence": "0xFFFFFFFE",
+    "note": "0xFFFFFFFE enables locktime without signalling RBF"
+  },
+  "network": "mainnet",
+  "rbf": false,
+  "locktime": 800000,
+  "utxos": [
+    {
+      "txid": "0000111100001111000011110000111100001111000011110000111100001111",
+      "vout": 0,
+      "value_sats": 100000,
+      "script_pubkey_hex": "00140000111100001111000011110000111100001111",
+      "script_type": "p2wpkh",
+      "address": "bc1qqqqqzzzpqqqqzzzpqqqqzzzpqqqqzzzps4rz6r"
+    }
+  ],
+  "payments": [
+    {
+      "address": "bc1qw368gar5w368gar5w368gar5w368gar5tjswwg",
+      "script_pubkey_hex": "00147474747474747474747474747474747474747474",
+      "script_type": "p2wpkh",
+      "value_sats": 70000
+    }
+  ],
+  "change": {
+    "address": "bc1qw46h2at4w46h2at4w46h2at4w46h2at42z30yf",
+    "script_pubkey_hex": "00147575757575757575757575757575757575757575",
+    "script_type": "p2wpkh"
+  },
+  "fee_rate_sat_vb": 2,
+  "policy": {
+    "max_inputs": 5
+  }
+}

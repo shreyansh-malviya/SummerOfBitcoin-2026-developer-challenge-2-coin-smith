@@ -1,0 +1,37 @@
+{
+  "_description": "Explicit locktime set to block height 850000 (≤ 499999999 is block height; 850000 is also valid block height). nLockTime = 850000. nSequence must be < 0xFFFFFFFF to enable locktime (use 0xFFFFFFFE).",
+  "_expect": {
+    "nLockTime": 850000,
+    "nSequence": "0xFFFFFFFE",
+    "locktime_type": "block_height"
+  },
+  "network": "mainnet",
+  "locktime": 850000,
+  "utxos": [
+    {
+      "txid": "dddd3333dddd3333dddd3333dddd3333dddd3333dddd3333dddd3333dddd3333",
+      "vout": 0,
+      "value_sats": 70000,
+      "script_pubkey_hex": "0014dddd3333dddd3333dddd3333dddd3333dddd3333",
+      "script_type": "p2wpkh",
+      "address": "bc1qmhh6ffxmhh6ffxmhh6ffxmhh6ffxmhh6sc73m2"
+    }
+  ],
+  "payments": [
+    {
+      "address": "bc1qw368gar5w368gar5w368gar5w368gar5tjswwg",
+      "script_pubkey_hex": "00147474747474747474747474747474747474747474",
+      "script_type": "p2wpkh",
+      "value_sats": 50000
+    }
+  ],
+  "change": {
+    "address": "bc1qw46h2at4w46h2at4w46h2at4w46h2at42z30yf",
+    "script_pubkey_hex": "00147575757575757575757575757575757575757575",
+    "script_type": "p2wpkh"
+  },
+  "fee_rate_sat_vb": 2,
+  "policy": {
+    "max_inputs": 5
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "_description": "Locktime boundary: 500000000 is the MINIMUM valid unix timestamp. Must be treated as unix_timestamp, not block_height.",
+  "_expect": {
+    "nLockTime": 500000000,
+    "nSequence": "0xFFFFFFFE",
+    "locktime_type": "unix_timestamp"
+  },
+  "network": "mainnet",
+  "locktime": 500000000,
+  "utxos": [
+    {
+      "txid": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "vout": 0,
+      "value_sats": 60000,
+      "script_pubkey_hex": "0014cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "script_type": "p2wpkh",
+      "address": "bc1qejejejejejejejejejejejejejejejejepqs6s7"
+    }
+  ],
+  "payments": [
+    {
+      "address": "bc1qw368gar5w368gar5w368gar5w368gar5tjswwg",
+      "script_pubkey_hex": "00147474747474747474747474747474747474747474",
+      "script_type": "p2wpkh",
+      "value_sats": 40000
+    }
+  ],
+  "change": {
+    "address": "bc1qw46h2at4w46h2at4w46h2at4w46h2at42z30yf",
+    "script_pubkey_hex": "00147575757575757575757575757575757575757575",
+    "script_type": "p2wpkh"
+  },
+  "fee_rate_sat_vb": 2,
+  "policy": {
+    "max_inputs": 5
+  }
+}

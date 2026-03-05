@@ -82,6 +82,57 @@ app.post('/api/build', (req, res) => {
     }
 });
 
+// Endpoint for signing PSBT via stretch goal python script
+app.post('/api/sign', (req, res) => {
+    try {
+        const payload = req.body;
+        if (!payload.psbt_base64) {
+            return res.status(400).json({ ok: false, error: { message: "Missing psbt_base64 in payload" } });
+        }
+
+        const testKeyPath = path.join(__dirname, 'test_key.txt');
+        if (!fs.existsSync(testKeyPath)) {
+            return res.status(400).json({ ok: false, error: { message: "test_key.txt not found in project root" } });
+        }
+        const privateKeyHex = fs.readFileSync(testKeyPath, 'utf8').trim();
+
+        if (!privateKeyHex) {
+            return res.status(400).json({ ok: false, error: { message: "test_key.txt is empty" } });
+        }
+
+        const tempId = `temp_psbt_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+        const outDir = path.join(__dirname, 'out');
+        if (!fs.existsSync(outDir)) fs.mkdirSync(outDir);
+
+        const tempJsonPath = path.join(outDir, `${tempId}.json`);
+        // The script expects a JSON struct with psbt_base64 key
+        fs.writeFileSync(tempJsonPath, JSON.stringify({ psbt_base64: payload.psbt_base64 }, null, 2));
+
+        const cmd = `bash -c "source .venv/bin/activate && python3 sign_psbt.py out/${tempId}.json ${privateKeyHex}"`;
+        exec(cmd, { cwd: __dirname, maxBuffer: 1024 * 1024 * 5 }, (error, stdout, stderr) => {
+            // Clean up temporary JSON immediately
+            // if (fs.existsSync(tempJsonPath)) fs.unlinkSync(tempJsonPath);
+
+            if (error) {
+                // Return stderr directly for debugging if the script crashes
+                return res.status(500).json({ ok: false, error: { code: "SIGNING_FAILED", message: stderr || stdout || "Script failed manually." } });
+            }
+
+            // Extract the final hex string from the output log which prints "Final Transaction Hex:\n{hex}"
+            const match = stdout.match(/Final Transaction Hex:\n([a-fA-F0-9]+)/);
+            if (match && match[1]) {
+                const finalTxHex = match[1];
+                res.json({ ok: true, final_tx_hex: finalTxHex, logs: stdout });
+            } else {
+                res.status(500).json({ ok: false, error: { code: "PARSE_ERROR", message: "Failed to locate final hex in python script output. Logs: " + stdout } });
+            }
+        });
+
+    } catch (e) {
+        res.status(500).json({ ok: false, error: { code: "SERVER_ERROR", message: e.message } });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`http://127.0.0.1:${PORT}`);
 });

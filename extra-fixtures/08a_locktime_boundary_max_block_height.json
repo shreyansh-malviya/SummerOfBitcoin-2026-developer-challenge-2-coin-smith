@@ -1,0 +1,37 @@
+{
+  "_description": "Locktime boundary: 499999999 is the MAXIMUM valid block height. Must be treated as block_height, not timestamp.",
+  "_expect": {
+    "nLockTime": 499999999,
+    "nSequence": "0xFFFFFFFE",
+    "locktime_type": "block_height"
+  },
+  "network": "mainnet",
+  "locktime": 499999999,
+  "utxos": [
+    {
+      "txid": "abababababababababababababababababababababababababababababababababab",
+      "vout": 0,
+      "value_sats": 60000,
+      "script_pubkey_hex": "0014abababababababababababababababababababababab",
+      "script_type": "p2wpkh",
+      "address": "bc1q14z3hh94z3hh94z3hh94z3hh94z3hh94yqnv7d"
+    }
+  ],
+  "payments": [
+    {
+      "address": "bc1qw368gar5w368gar5w368gar5w368gar5tjswwg",
+      "script_pubkey_hex": "00147474747474747474747474747474747474747474",
+      "script_type": "p2wpkh",
+      "value_sats": 40000
+    }
+  ],
+  "change": {
+    "address": "bc1qw46h2at4w46h2at4w46h2at4w46h2at42z30yf",
+    "script_pubkey_hex": "00147575757575757575757575757575757575757575",
+    "script_type": "p2wpkh"
+  },
+  "fee_rate_sat_vb": 2,
+  "policy": {
+    "max_inputs": 5
+  }
+}

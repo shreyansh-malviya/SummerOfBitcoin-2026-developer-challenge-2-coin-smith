@@ -1,0 +1,36 @@
+{
+  "_description": "Explicit RBF opt-out, no locktime. nSequence = 0xFFFFFFFF. nLockTime = 0.",
+  "_expect": {
+    "nSequence": "0xFFFFFFFF",
+    "nLockTime": 0
+  },
+  "network": "mainnet",
+  "rbf": false,
+  "utxos": [
+    {
+      "txid": "1111111111111111111111111111111111111111111111111111111111111111",
+      "vout": 0,
+      "value_sats": 60000,
+      "script_pubkey_hex": "00141111111111111111111111111111111111111111",
+      "script_type": "p2wpkh",
+      "address": "bc1qzyqqqqqqzyqqqqqqzyqqqqqqzyqqqqqqsupxgv"
+    }
+  ],
+  "payments": [
+    {
+      "address": "bc1qw368gar5w368gar5w368gar5w368gar5tjswwg",
+      "script_pubkey_hex": "00147474747474747474747474747474747474747474",
+      "script_type": "p2wpkh",
+      "value_sats": 40000
+    }
+  ],
+  "change": {
+    "address": "bc1qw46h2at4w46h2at4w46h2at4w46h2at42z30yf",
+    "script_pubkey_hex": "00147575757575757575757575757575757575757575",
+    "script_type": "p2wpkh"
+  },
+  "fee_rate_sat_vb": 2,
+  "policy": {
+    "max_inputs": 5
+  }
+}

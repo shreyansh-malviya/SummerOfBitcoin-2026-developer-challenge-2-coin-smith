@@ -1,0 +1,36 @@
+{
+  "_description": "Basic RBF opt-in. Single p2wpkh input. nSequence = 0xFFFFFFFD on all inputs.",
+  "_expect": {
+    "nSequence": "0xFFFFFFFD",
+    "nLockTime": 0
+  },
+  "network": "mainnet",
+  "rbf": true,
+  "utxos": [
+    {
+      "txid": "aabbccddaabbccddaabbccddaabbccddaabbccddaabbccddaabbccddaabbccdd",
+      "vout": 0,
+      "value_sats": 50000,
+      "script_pubkey_hex": "0014aabbccddaabbccddaabbccddaabbccddaabbccdd",
+      "script_type": "p2wpkh",
+      "address": "bc1q14lz3dl4lz3dl4lz3dl4lz3dl4lz3dlcvf3sy"
+    }
+  ],
+  "payments": [
+    {
+      "address": "bc1qw368gar5w368gar5w368gar5w368gar5tjswwg",
+      "script_pubkey_hex": "00147474747474747474747474747474747474747474",
+      "script_type": "p2wpkh",
+      "value_sats": 30000
+    }
+  ],
+  "change": {
+    "address": "bc1qw46h2at4w46h2at4w46h2at4w46h2at42z30yf",
+    "script_pubkey_hex": "00147575757575757575757575757575757575757575",
+    "script_type": "p2wpkh"
+  },
+  "fee_rate_sat_vb": 2,
+  "policy": {
+    "max_inputs": 5
+  }
+}

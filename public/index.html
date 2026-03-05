@@ -125,6 +125,8 @@
                 </div>
             </div>
 
+
+
             <!-- Value Flow Graph -->
             <div class="row">
                 <div class="panel glass-card wide">
@@ -239,6 +241,77 @@
                             </tr>
                         </tbody>
                     </table>
+                </div>
+            </div>
+
+            <!-- Manual PSBT Signing Row -->
+            <div class="row info-row" style="grid-template-columns: 1fr 1.5fr;">
+                <div class="glass-card stat-card wide">
+                    <h3>Test Private Key (Hex) <span class="tip" tabindex="0">i<span class="tip-box">Provide a 32-byte
+                                hex string representing the private key to sign the matching inputs in the PSBT. Only
+                                valid for specific test fixtures!</span></span></h3>
+                    <div class="copy-wrapper">
+                        <input type="text" id="signer-private-key" class="code-input"
+                            placeholder="Reading from test_key.txt..." disabled
+                            style="background: rgba(255,255,255,0.05);" />
+                        <button id="sign-psbt-btn" class="cyber-btn" title="Sign using test_key.txt in backend"
+                            style="padding: 0.5rem 1rem; width: auto;"><i data-lucide="pen-tool"></i> Sign &
+                            Finalize</button>
+                    </div>
+                    <div
+                        style="margin-top: 0.75rem; font-size: 0.78rem; color: #6b7280; line-height: 1.6; border-top: 1px solid rgba(255,255,255,0.07); padding-top: 0.6rem;">
+                        <strong style="color: #f59e0b;"><i data-lucide="info"
+                                style="width:12px;height:12px;vertical-align:middle;"></i> Signer Conditions</strong> —
+                        Only works when: <span style="color: #a1a1aa;">
+                            ① Input type is <strong>P2WPKH</strong> (native SegWit v0) ·
+                            ② PSBT is <strong>BIP-174 v0</strong> format ·
+                            ③ WITNESS_UTXO key is present in the PSBT input map ·
+                            ④ Input address matches <strong>test_key.txt</strong>.
+                            Does <em>not</em> support P2PKH, P2SH, P2WSH, P2TR, or Taproot.</span>
+                    </div>
+                </div>
+                <div class="glass-card stat-card wide">
+                    <h3>Final Raw Transaction (Hex) <span class="tip" tabindex="0">i<span class="tip-box">The fully
+                                serialized, strictly DER-encoded and segregated witness signed transaction ready to be
+                                broadcasted to the network.</span></span></h3>
+                    <div class="copy-wrapper">
+                        <input type="text" id="final-tx-hex" readonly class="code-input" value=""
+                            placeholder="Click 'Sign &amp; Finalize' to generate..."
+                            style="color: #4b5563; border-color: rgba(16, 185, 129, 0.2);" />
+                        <button id="copy-tx-btn" class="icon-btn" title="Copy Hex" aria-label="Copy Hex"><i
+                                data-lucide="copy"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Privacy Meter HUD Row -->
+            <div class="row">
+                <div class="panel glass-card wide" id="privacy-box">
+                    <h2><i data-lucide="eye" style="color:var(--neon-green)" id="privacy-icon"></i> Privacy Score <span
+                            class="tip" tabindex="0">i<span class="tip-box">A heuristic score measuring the anonymity
+                                set of your transaction. Input address reuse and predictable change output addresses
+                                reduce privacy.</span></span></h2>
+
+                    <div style="display: flex; align-items: center; gap: 1.5rem; margin-top: 1rem;">
+                        <h1 id="privacy-score-value"
+                            style="font-size: 3.5rem; font-weight: 800; color: var(--neon-green); min-width: 100px; text-align: center;">
+                            100</h1>
+
+                        <div style="flex: 1;">
+                            <div
+                                style="width: 100%; height: 12px; background: rgba(255,255,255,0.1); border-radius: 6px; overflow: hidden; margin-bottom: 0.5rem;">
+                                <div id="privacy-score-bar"
+                                    style="width: 100%; height: 100%; background: var(--neon-green); border-radius: 6px; transition: all 0.5s ease-out; box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);">
+                                </div>
+                            </div>
+                            <div id="privacy-warnings"
+                                style="display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; color: #a1a1aa;">
+                                <div style="color: var(--neon-green);"><i data-lucide="check"
+                                        style="width:14px; height:14px; vertical-align:middle;"></i> Excellent privacy
+                                    practices.</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
