@@ -1,3 +1,57 @@
+// ─── BIP-380 Watch-Only Descriptor Checksum ─────────────────────────────────
+// Implements the exact polynomial from the BIP-380 specification.
+// https://github.com/bitcoin/bips/blob/master/bip-0380.mediawiki
+const DESC_INPUT_CHARSET =
+    "0123456789()[],'/*abcdefgh@:$%{}IJKLMNOPQRSTUVWXYZ&+-.;<=>?!^_|~" +
+    "ijklmnopqrstuvwxyzABCDEFGH`#\"\\ ";
+const DESC_CHECKSUM_CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+
+function _descPolymod(symbols) {
+    const GEN = [0xf5dee51989n, 0xa9fdca3312n, 0x1bab10e32dn, 0x3706b1677an, 0x644d626ffdn];
+    let chk = 1n;
+    for (const v of symbols) {
+        const top = chk >> 35n;
+        chk = (chk & 0x7fffffffffn) << 5n ^ BigInt(v);
+        for (let i = 0; i < 5; i++) chk ^= ((top >> BigInt(i)) & 1n) ? GEN[i] : 0n;
+    }
+    return chk ^ 1n;
+}
+
+function _descExpand(s) {
+    const groups = [], symbols = [];
+    for (const c of s) {
+        const v = DESC_INPUT_CHARSET.indexOf(c);
+        if (v === -1) return null;
+        symbols.push(v & 31);
+        groups.push(v >> 5);
+        if (groups.length === 3) {
+            symbols.splice(symbols.length - 3, 0, groups[0] * 9 + groups[1] * 3 + groups[2]);
+            groups.length = 0;
+        }
+    }
+    if (groups.length) {
+        symbols.splice(
+            symbols.length - groups.length, 0,
+            groups[0] * (groups.length >= 2 ? 9 : 1) + (groups.length >= 2 ? groups[1] * 3 : 0)
+        );
+    }
+    return symbols;
+}
+
+// Creates a valid addr() descriptor with BIP-380 checksum from a Bitcoin address.
+// Works with any address format: bech32 (bc1/tb1), P2PKH (1/m/n), P2SH (3/2).
+function makeAddrDescriptor(address) {
+    if (!address) return null;
+    const base = `addr(${address})`;
+    const expanded = _descExpand(base);
+    if (!expanded) return null;
+    const checksum = _descPolymod([...expanded, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const suffix = Array.from({ length: 8 }, (_, i) =>
+        DESC_CHECKSUM_CHARSET[Number((checksum >> BigInt(5 * (7 - i))) & 31n)]
+    ).join('');
+    return `${base}#${suffix}`;
+}
+
 lucide.createIcons();
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -43,6 +97,22 @@ document.addEventListener('DOMContentLoaded', () => {
                         lucide.createIcons();
                     }, 2000);
                 }).catch(err => console.error('Failed to copy TX Hex:', err));
+            }
+        });
+    }
+
+    // Copy Watch-Only Descriptors
+    const copyDescBtn = document.getElementById('copy-desc-btn');
+    if (copyDescBtn) {
+        copyDescBtn.addEventListener('click', () => {
+            const descArea = document.getElementById('descriptors-output');
+            if (descArea && descArea.value) {
+                navigator.clipboard.writeText(descArea.value).then(() => {
+                    const orig = copyDescBtn.innerHTML;
+                    copyDescBtn.innerHTML = '<i data-lucide="check" style="color:#a78bfa;"></i>';
+                    lucide.createIcons();
+                    setTimeout(() => { copyDescBtn.innerHTML = orig; lucide.createIcons(); }, 2000);
+                }).catch(err => console.error('Failed to copy descriptors:', err));
             }
         });
     }
@@ -497,6 +567,45 @@ document.addEventListener('DOMContentLoaded', () => {
         // Total: plain count, = prefixed value
         document.getElementById('bal-total-count').textContent = balTotalCount;
         document.getElementById('bal-total').textContent = `= ${(changeVal + unusedVal).toLocaleString()}`;
+
+        // ── Watch-Only Descriptor Export ──────────────────────────────────────
+        // Collect all unique addresses across inputs, outputs, change.
+        const descAddresses = new Map(); // address → label
+        (data.selected_inputs || []).forEach((inp, i) => {
+            if (inp.address) descAddresses.set(inp.address, `Input ${i} (${inp.script_type || 'unknown'})`);
+        });
+        (data.outputs || []).forEach((out) => {
+            if (out.address) {
+                const label = out.is_change
+                    ? `Change output (${out.script_type || 'unknown'})`
+                    : `Payment output ${out.n} (${out.script_type || 'unknown'})`;
+                descAddresses.set(out.address, label);
+            }
+        });
+
+        const descLines = [];
+        const unsupportedDesc = [];
+        descAddresses.forEach((label, addr) => {
+            const desc = makeAddrDescriptor(addr);
+            if (desc) {
+                descLines.push(`# ${label}\n${desc}`);
+            } else {
+                unsupportedDesc.push(addr);
+            }
+        });
+
+        const descBox = document.getElementById('descriptors-output');
+        const descNote = document.getElementById('descriptors-note');
+        if (descBox) {
+            descBox.value = descLines.join('\n\n');
+        }
+        if (descNote && unsupportedDesc.length > 0) {
+            descNote.textContent = `⚠ ${unsupportedDesc.length} address(es) could not be encoded (unsupported characters).`;
+            descNote.style.color = '#f97316';
+        } else if (descNote) {
+            descNote.textContent = `${descLines.length} descriptor(s) generated.`;
+            descNote.style.color = '#6ee7b7';
+        }
 
         lucide.createIcons();
     }

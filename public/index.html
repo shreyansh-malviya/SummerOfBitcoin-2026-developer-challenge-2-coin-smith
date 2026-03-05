@@ -284,6 +284,51 @@
                 </div>
             </div>
 
+            <!-- Watch-Only Descriptor Export Row -->
+            <div class="row">
+                <div class="panel glass-card wide">
+                    <h2><i data-lucide="eye-off" style="color:#a78bfa;"></i> Watch-Only Descriptors
+                        <span class="tip" tabindex="0">i<span class="tip-box">Output Descriptors (BIP-380) let any
+                                Bitcoin wallet monitor these addresses without holding the private key. Import them into
+                                Sparrow, Electrum, or Bitcoin Core to watch balances and transactions in read-only
+                                mode.</span></span>
+                    </h2>
+
+                    <div style="margin-top:0.75rem;">
+                        <div
+                            style="font-size:0.78rem; color:#6b7280; margin-bottom:0.6rem; border-left: 3px solid #7c3aed; padding-left: 0.6rem; line-height: 1.65;">
+                            <strong style="color:#a78bfa;"><i data-lucide="info"
+                                    style="width:12px;height:12px;vertical-align:middle;"></i> Format:</strong>
+                            Uses <code
+                                style="background:rgba(255,255,255,0.07);padding:1px 5px;border-radius:3px;">addr(&lt;address&gt;)#&lt;checksum&gt;</code>
+                            — the most widely compatible watch-only format (BIP-380). Importable in Bitcoin Core,
+                            Sparrow, and Electrum.
+                            <br>
+                            <strong style="color:#f59e0b; margin-top:3px; display:inline-block;"><i
+                                    data-lucide="alert-triangle"
+                                    style="width:12px;height:12px;vertical-align:middle;"></i> Conditions:</strong>
+                            Requires the fixture to include an <code
+                                style="background:rgba(255,255,255,0.07);padding:1px 5px;border-radius:3px;">"address"</code>
+                            field per UTXO.
+                            Uses <code>addr()</code> form, not <code>wpkh(pubkey)</code>, since raw public keys are not
+                            stored in fixtures.
+                            These are test addresses — a real wallet will show 0 balance.
+                        </div>
+
+                        <div style="position:relative;">
+                            <textarea id="descriptors-output" readonly
+                                style="width:100%; min-height:110px; background:rgba(0,0,0,0.35); color:#c4b5fd; border:1px solid rgba(124,58,237,0.3); border-radius:8px; padding:0.7rem 0.85rem; font-family:monospace; font-size:0.78rem; line-height:1.7; resize:vertical; box-sizing:border-box;"
+                                placeholder="Build a transaction to generate descriptors..."></textarea>
+                            <button id="copy-desc-btn" class="icon-btn" title="Copy Descriptors"
+                                style="position:absolute; top:8px; right:8px;">
+                                <i data-lucide="copy"></i>
+                            </button>
+                        </div>
+                        <div id="descriptors-note" style="font-size:0.75rem; margin-top:0.35rem; color:#6b7280;"></div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Privacy Meter HUD Row -->
             <div class="row">
                 <div class="panel glass-card wide" id="privacy-box">
